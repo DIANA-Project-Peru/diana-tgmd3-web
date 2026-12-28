@@ -37,7 +37,7 @@ Cada evaluación guarda `catalog_version` (`tgmd3-erf2019-es-prop.1`), `guidance
 
 - **Traducción.** Los textos en español son una propuesta del proyecto basada en el *Examiner Record Form*, sin validación especializada. No se reproduce el texto oficial en inglés.
 - **Guías.** También son propuestas; no sugieren puntuaciones.
-- **Lateralidad.** 16 criterios dependen del lado preferido, que hoy no se registra ni se muestra. Falta decidir qué hacer si no se conoce.
+- **Lateralidad.** 12 criterios nombran el lado preferido. Ahora se registra y se muestra, pero falta decidir cómo puntuar cuando no se conoce ([documento 13](13_AUDITORIA_LATERALIDAD.md)).
 - **Intento adicional.** El formulario lo prevé para un único criterio dudoso. Aquí se conserva como descartado y no entra en el puntaje.
 - **Fases breves** («breve período con ambos pies en el aire»): falta decidir si basta con verla una vez.
 - **Menos de cuatro repeticiones** en galope, salto en un pie, skip o bote: falta decidir cómo se puntúan los demás criterios.
@@ -45,4 +45,4 @@ Cada evaluación guarda `catalog_version` (`tgmd3-erf2019-es-prop.1`), `guidance
 
 No se calculan percentiles, puntajes escalares ni edades equivalentes.
 
-La concordancia que muestra «Resultados» (acuerdo y kappa) es exploratoria: agrupa casillas del mismo participante, que no son independientes.
+La concordancia por habilidad que muestra «Resultados» es exploratoria: agrupa casillas del mismo participante, que no son independientes.

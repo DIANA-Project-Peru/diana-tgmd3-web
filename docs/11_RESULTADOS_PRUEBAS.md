@@ -1,4 +1,6 @@
-# 11 · Resultados de pruebas
+# 11 · Resultados de pruebas (0.1.0)
+
+> Primera iteración. Los resultados actuales están en el [documento 17](17_RESULTADOS_REGRESION.md).
 
 28 de diciembre de 2026. Linux, Node 20.20, Chromium de Playwright 1.62, emuladores de Firebase 15.24. Todas las evaluaciones fueron simuladas y locales; ningún sistema de producción fue contactado.
 

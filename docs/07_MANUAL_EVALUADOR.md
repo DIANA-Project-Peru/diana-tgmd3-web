@@ -24,6 +24,8 @@ Recibirá un correo para elegir su contraseña. Después entre en la dirección 
 - «Margen» muestra unos instantes antes y después, sin cambiar los tiempos.
 - «Zoom» amplía; arrastre la imagen para moverla.
 
+- En seis habilidades verá la **mano, el pie o la dirección preferida**. Si dice «sin registro», no la deduzca de una sola ejecución: aplique la regla que le indicaron en la capacitación.
+
 ### Atajos
 
 | Tecla | Acción |
@@ -51,14 +53,17 @@ No actúan mientras escribe una nota.
 | Guardado | Nada: está en el servidor |
 | Guardando… / Pendiente de sincronización | Espere un momento antes de cerrar |
 | Sin conexión | Puede seguir. Se conserva en este equipo y se envía al volver la red |
+| **Recuperación local no disponible** | Este navegador no puede guardar una copia. No cierre la pestaña hasta ver «Guardado». Si no vuelve la red, pulse «Descargar respaldo» |
 | Error al guardar | Pulse «Reintentar». Si continúa, avise a su supervisor |
 | Conflicto de versión | Otra sesión cambió lo mismo. Elija qué valor conservar |
 
 Puede cerrar y continuar otro día. Si hubo un corte de red, vuelva a entrar **en el mismo equipo y navegador** para que se envíe lo pendiente.
 
+Un respaldo se restaura desde «Atajos», en la misma evaluación y con la misma cuenta.
+
 ## Enviar
 
-«Revisar y enviar» muestra lo que falta. Los puntajes aparecen después de enviar. Una evaluación enviada solo puede cambiarse si un supervisor la reabre.
+«Revisar y enviar» muestra lo que falta y las casillas no observables, con acceso directo a cada una. Los puntajes aparecen después de enviar. Una evaluación enviada solo puede cambiarse si un supervisor la reabre.
 
 ## Cuidado de los datos
 

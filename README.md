@@ -11,12 +11,20 @@ Requisitos: Node 20.19 o superior y Java 21 para el emulador (`JAVA_HOME`, el `P
 
 ```bash
 npm ci
-npm run emulators        # terminal 1
-npm run seed:emulator    # terminal 2: borra el emulador y crea cuentas de prueba
-npm run dev:emulator     # terminal 2: http://127.0.0.1:5173
 ```
 
-Cuentas de prueba, contraseña `demo-1234`: `admin1`, `sup1`, `rater1`, `rater2` y `adj1`, todas `@demo.test`.
+```bash
+npm run pilot:local
+```
+
+Abra <http://127.0.0.1:5173> en Chrome o Edge. **Ctrl+C** guarda y detiene; la próxima vez se recupera todo desde `.pilot-data/` (no se versiona).
+
+- Copia automática cada 2 minutos, y una de seguridad antes de cada arranque; conserva las cinco últimas.
+- Crea las cuentas solo si no existen. Nunca usa Firebase real: el proyecto es `demo-*` y todo escucha en 127.0.0.1.
+- Si trabaja contra un servidor remoto, reenvíe los puertos **5173, 8180 y 9199**. La carpeta de videos se abre en el equipo donde está el navegador.
+- Para empezar de cero, detenga el entorno y borre `.pilot-data/`.
+
+Cuentas de prueba, contraseña `demo-1234`: `admin1`, `sup1`, `rater1`, `rater2`, `rater3` y `adj1`, todas `@demo.test`.
 
 Recorrido: `sup1` crea una campaña, abre la carpeta, registra y asigna → `rater1` abre la misma carpeta y evalúa.
 
@@ -25,7 +33,8 @@ Recorrido: `sup1` crea una campaña, abre la carpeta, registra y asigna → `rat
 | Comando | Qué hace |
 |---|---|
 | `npm run dev` | Desarrollo con `.env.local` (proyecto Firebase real o de pruebas) |
-| `npm run dev:emulator` | Desarrollo contra los emuladores |
+| `npm run pilot:local` | Emuladores persistentes, cuentas y servidor, en un paso |
+| `npm run emulators` + `seed:emulator` + `dev:emulator` | Lo mismo por separado y sin persistencia |
 | `npm run build` / `preview` | Compilación de producción en `dist/` |
 | `npm run typecheck` / `lint` | Tipos y estilo |
 | `npm test` | Pruebas unitarias |
@@ -33,7 +42,7 @@ Recorrido: `sup1` crea una campaña, abre la carpeta, registra y asigna → `rat
 | `npm run test:e2e` | Flujo completo en Chromium con la CSP de producción (requiere `ffmpeg` con `libaom-av1`) |
 | `npm run check:privacy` | Busca material sensible en lo versionable y en las compilaciones |
 
-Con `DIANA_DATA_DIR=/ruta/a/Videos`, `npm test` y `npm run test:e2e` comprueban además la colección real de ese equipo. No guardan imágenes.
+Con `DIANA_DATA_DIR=/ruta/a/Videos`, `npm test` y `npm run test:e2e` comprueban además la colección real de ese equipo. No guardan imágenes. `DIANA_PILOT_IDS=id1,id2,…` indica qué ocho participantes usar en la prueba del piloto.
 
 ## Código
 
@@ -42,7 +51,8 @@ src/domain/tgmd3/         catálogo, guías y puntuación (sin React ni Firebase
 src/domain/segmentation/  contrato e importación de CSV
 src/domain/cases/         elección de intentos y puntaje del caso
 src/domain/comparison/    discrepancias, acuerdo y kappa
-src/domain/export/        CSV y JSON científicos
+src/domain/results/       qué registros son vigentes
+src/domain/export/        CSV, JSON, ZIP y manifiesto
 src/media/                carpeta local, inventario y huella SHA-256
 src/firebase/, services/  configuración y acceso a datos
 src/state/                sesión, archivos abiertos y guardado automático
@@ -64,3 +74,12 @@ firestore.rules           permisos reales (la interfaz solo los refleja)
 10. [Despliegue en Netlify](docs/10_DESPLIEGUE_NETLIFY.md)
 11. [Resultados de pruebas](docs/11_RESULTADOS_PRUEBAS.md)
 12. [Limitaciones y pendientes](docs/12_LIMITACIONES_Y_PENDIENTES.md)
+13. [Auditoría de lateralidad](docs/13_AUDITORIA_LATERALIDAD.md)
+14. [Correcciones de la segunda iteración](docs/14_CORRECCIONES_SEGUNDA_ITERACION.md)
+15. [Protocolo de selección de intentos](docs/15_PROTOCOLO_SELECCION_INTENTOS.md)
+16. [Protocolo de la prueba piloto](docs/16_PROTOCOLO_PRUEBA_PILOTO.md)
+17. [Resultados de regresión](docs/17_RESULTADOS_REGRESION.md)
+18. [Lista previa al despliegue](docs/18_CHECKLIST_PRE_DESPLIEGUE.md)
+19. [Decisiones científicas pendientes](docs/19_DECISIONES_CIENTIFICAS_PENDIENTES.md)
+
+[Registro de cambios](CHANGELOG.md) · [Capturas](docs/capturas/)

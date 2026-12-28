@@ -11,7 +11,8 @@
 ## Límites de diseño
 
 - La carpeta se vuelve a abrir tras recargar la página: el navegador no conserva el acceso.
-- La adjudicación admite dos o tres evaluadores por caso.
+- La adjudicación admite dos o tres evaluadores por caso. Con cuatro o más, el caso no aparece como adjudicable.
+- Corregir la lateralidad después de empezar obliga a repetir el caso entero, también los criterios que no dependen de ella.
 - La adjudicación se guarda con un botón, no automáticamente.
 - Las tablas cargan la campaña completa. Es cómodo con cientos de casos; con miles habría que paginar.
 - Los eventos de usuarios no pertenecen a una campaña y solo se consultan en la consola de Firebase.
@@ -20,20 +21,15 @@
 
 ## Pendiente de implementación
 
-- Registro de lateralidad (depende de una decisión científica).
+- Conservar, con confirmación explícita, las decisiones no afectadas al crear una versión nueva.
 - Entrenamiento y calibración dentro de la aplicación.
 - ICC y kappa con intervalos: conviene hacerlos con el CSV de pares.
 - Firebase 13, cuando el equipo use Node 24.
 
 ## Pendiente de validación científica
 
-Ver el [documento 06](06_MOTOR_PUNTUACION_TGMD3.md): traducción, guías, lateralidad, intento adicional, fases breves y repeticiones insuficientes. Decida además quién puede evaluar, el número de evaluadores por caso y el umbral de acuerdo **antes** del piloto.
+Ver el [documento 19](19_DECISIONES_CIENTIFICAS_PENDIENTES.md).
 
-## Recomendación para el piloto
+## Piloto
 
-1. Resolver por escrito lateralidad y criterio para «no observable».
-2. Dos evaluadores, un supervisor y un adjudicador; 6 a 8 participantes, incluidos 2 con repeticiones adicionales.
-3. Ambos evalúan todos los casos sin comentar resultados.
-4. Medir tiempo por participante, proporción de «no observable» por criterio, incidencias y acuerdo por criterio.
-5. Revisar primero los criterios con peor acuerdo: suelen señalar textos ambiguos, no malos evaluadores.
-6. No usar los datos del piloto como referencia definitiva si después cambian el catálogo o la guía.
+Ver el [documento 16](16_PROTOCOLO_PRUEBA_PILOTO.md).

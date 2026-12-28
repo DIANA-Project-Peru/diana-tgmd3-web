@@ -19,8 +19,8 @@ Una persona que evalúa no debe recibir además otro rol: supervisores y adjudic
 ## Preparar una campaña
 
 1. **Crear campaña**, con código corto y quién elige los intentos cuando hay repeticiones adicionales.
-2. En **Participantes**, abra la carpeta y pulse «Registrar». Se guardan códigos, huellas y tiempos.
-3. **Elegir intentos** en los participantes marcados «Por elegir». Hágalo antes de asignar.
+2. En **Participantes**, abra la carpeta completa, marque quiénes entran (puede buscar o filtrar) y pulse «Registrar». Se guardan códigos, huellas y tiempos.
+3. En **Preparación**, elija los intentos pendientes ([protocolo](15_PROTOCOLO_SELECCION_INTENTOS.md)) y registre la lateralidad que conste. Hágalo antes de asignar: ambas cosas quedan fijas al empezar.
 4. Seleccione participantes, elija un evaluador y pulse **Asignar**. Repita con otro evaluador para una evaluación independiente.
 5. Entregue la carpeta a cada evaluador por el medio seguro que use el proyecto. Debe contener **los mismos archivos**, sin convertir ni volver a guardar en Excel.
 
@@ -32,26 +32,38 @@ La franja superior resume la campaña. «Asignaciones» muestra avance, incidenc
 |---|---|
 | Corregir una evaluación enviada | **Reabrir**: el evaluador trabaja sobre una copia; la enviada se conserva |
 | Pasar un caso a otra persona | **Retirar** y asignar a la otra |
-| Corregir el CSV, el video o la pareja después de empezar | **Crear versión nueva**: los evaluadores empiezan de cero; lo anterior se conserva |
+| Corregir el CSV, el video, la pareja o la lateralidad después de empezar | **Crear versión nueva**: los evaluadores empiezan de cero; lo anterior se conserva |
 | Corregir la pareja antes de empezar | **Cambiar intentos** |
 
 ## Adjudicación
 
 Un participante aparece cuando tiene dos o tres evaluaciones enviadas y ninguna pendiente. El adjudicador ve los mismos segmentos, compara y justifica cada discrepancia. Los acuerdos se proponen; cambiarlos también exige justificación. Los evaluadores aparecen como A, B y C.
 
-Si después se reabre una evaluación, la adjudicación anterior se conserva y deja de ser vigente.
+Para resolver discrepancias hay que tener el video y el CSV del caso, verificados. Si todos coinciden, se puede cerrar sin abrirlo.
+
+Si después se reabre, retira o añade un evaluador, la adjudicación anterior pasa a «históricas», donde se puede consultar, y habrá que hacer otra.
 
 ## Exportar
 
+**Exportar todo (ZIP)** es la forma recomendada: todos los archivos salen de la misma lectura y `manifiesto.json` incluye recuentos, avisos y la huella de cada uno.
+
+| Conjunto | Contiene |
+|---|---|
+| Vigentes | Puntuaciones originales, última revisión, versión activa |
+| Adjudicados | Decisión final de adjudicaciones vigentes |
+| Históricos | Todo lo demás, con `not_current_reason` |
+
+**No los una sin filtrar por `record_type` e `is_current`.**
+
 | Archivo | Una fila por |
 |---|---|
-| `_criterios.csv` | criterio × intento (100 por evaluación) |
-| `_habilidades.csv` | habilidad |
-| `_participantes.csv` | evaluación |
-| `_pares.csv` | casilla × par de evaluadores |
-| `.json` | todo, con segmentos y elección de intentos |
+| `criterios` | criterio × intento (100 por evaluación) |
+| `habilidades` | habilidad |
+| `participantes` | evaluación, con tiempos y recuentos |
+| `pares` | casilla × par de evaluadores vigentes |
+| `asignaciones` | asignación, también las no enviadas, con incidencias |
+| `registros.json` | todo, con segmentos, intentos y lateralidad |
 
-- «Solo vigentes» deja la última revisión de la versión activa. «Todas» añade las anteriores.
-- `record_type` separa evaluaciones de adjudicaciones: **no las promedie juntas**.
+- Si aparece «Antes de usar estos resultados», léalo: indica casos incompletos o sin adjudicar.
 - `NA` es un puntaje no computable, nunca cero.
 - Los CSV llevan BOM UTF-8 para Excel. En R: `read.csv(archivo, fileEncoding = "UTF-8-BOM")`. En pandas: `read_csv(archivo)`, que lee `NA` como dato faltante.

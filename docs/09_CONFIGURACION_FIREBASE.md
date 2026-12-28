@@ -1,6 +1,6 @@
 # 09 · Configuración de Firebase
 
-Cree **dos proyectos**: uno de pruebas y otro de producción. No reutilice los de los anotadores anteriores: publicar estas reglas reemplaza las existentes y dejaría sin acceso a sus aplicaciones.
+Cree **dos proyectos nuevos**: `diana-tgmd3-staging` y `diana-tgmd3-production`. Para el piloto basta el primero. No reutilice los de los anotadores anteriores: publicar estas reglas reemplaza las existentes y dejaría sin acceso a sus aplicaciones.
 
 ## 1. Proyecto
 
@@ -16,7 +16,7 @@ Para desarrollar contra el proyecto de pruebas, copie `.env.example` a `.env.loc
 
 Son la configuración pública del SDK: identifican el proyecto y no conceden permisos. Una cuenta de servicio sí es secreta; esta aplicación no usa ninguna.
 
-La aplicación se niega a arrancar si la configuración mezcla emuladores con un proyecto real.
+`VITE_APP_ENV` declara qué proyecto es: `staging` muestra «Entorno de pruebas» en la cabecera. La aplicación se niega a arrancar si falta, si se mezclan emuladores con un proyecto real o si el servidor de desarrollo apunta a producción. Ese valor lo escribe usted: compruebe que corresponde al `PROJECT_ID`.
 
 ## 3. Reglas
 
@@ -72,4 +72,4 @@ Cree un segundo administrador: nadie puede cambiar su propio rol.
 | Desarrollo y E2E | 9199 | 8180 | `demo-diana-tgmd3` |
 | Pruebas de reglas | — | 8280 | `demo-diana-rules` |
 
-Los puertos no coinciden con los de los anotadores anteriores. `npm run seed:emulator` borra el emulador antes de crear las cuentas. Las pruebas E2E también lo borran y usan los mismos puertos: no las ejecute con `npm run emulators` abierto.
+Los puertos no coinciden con los de los anotadores anteriores. `npm run seed:emulator` se niega si ya hay cuentas; `-- --reset` lo borra todo. Las pruebas E2E usan los mismos puertos con su propio emulador vacío: si `pilot:local` está abierto no arrancan, así que no pueden borrar un ensayo.

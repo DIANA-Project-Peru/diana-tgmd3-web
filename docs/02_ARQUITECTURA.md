@@ -38,10 +38,19 @@ La aplicación no sugiere qué repetición elegir y pide no hacerlo por la calid
 2. A los 0,7 s se envían juntos en una transacción que lee el borrador, comprueba y escribe `seq + 1`.
 3. «Guardado» aparece solo cuando el servidor confirma; entonces se borra la copia local.
 4. Sin red: reintentos con espera creciente (máximo 30 s) y al recuperar la conexión.
-5. Si otra sesión cambió la misma casilla: conflicto, y la persona elige. Las casillas distintas se combinan.
-6. Un rechazo del servidor no se repite solo.
+5. Si el navegador no deja guardar la copia local, el estado es «Recuperación local no disponible»: no se anuncia una protección que no existe. Se avisa al salir y se puede descargar un respaldo.
+6. Si otra sesión cambió la misma casilla: conflicto, y la persona elige. Las casillas distintas se combinan.
+7. Un rechazo del servidor no se repite solo.
 
 Dos pestañas del mismo navegador se coordinan con Web Locks: la segunda es de solo lectura hasta que la primera se cierra.
+
+Se mantiene `localStorage` y no IndexedDB: son unos pocos KB y la escritura es síncrona, así que está hecha antes de que la pestaña pueda cerrarse.
+
+## Vigencia y resultados
+
+`src/domain/results/currency.ts` es la única definición de «vigente», compartida por la interfaz y las exportaciones. Una adjudicación lo es solo si sus fuentes son exactamente todas las evaluaciones vigentes del caso.
+
+`loadSnapshot` lee casos, asignaciones, evaluaciones y adjudicaciones, y vuelve a leer los dos primeros al terminar. Si algo cambió, repite hasta tres veces; si no se estabiliza, falla. Firestore Lite no ofrece una lectura de todas las colecciones en un mismo instante.
 
 ## Reproductor
 
