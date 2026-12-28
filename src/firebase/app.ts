@@ -6,7 +6,8 @@ import { connectFirestoreEmulator, getFirestore } from 'firebase/firestore/lite'
 import { readFirebaseEnv } from './config.ts'
 
 export const firebaseEnv = readFirebaseEnv(import.meta.env)
-const { useEmulators, ...options } = firebaseEnv
+const { useEmulators, environment: _environment, ...options } = firebaseEnv
+void _environment
 const AUTH_EMULATOR = 'http://127.0.0.1:9199'
 
 const app: FirebaseApp = initializeApp(options)

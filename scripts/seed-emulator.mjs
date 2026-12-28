@@ -9,6 +9,7 @@ export const USERS = [
   { uid: 'sup1', code: 'SUP01', role: 'supervisor', display_name: 'Supervisión Demo' },
   { uid: 'rater1', code: 'E01', role: 'rater', display_name: 'Evaluador Demo 1' },
   { uid: 'rater2', code: 'E02', role: 'rater', display_name: 'Evaluador Demo 2' },
+  { uid: 'rater3', code: 'E05', role: 'rater', display_name: 'Evaluador Demo 3' },
   { uid: 'adj1', code: 'ADJ01', role: 'adjudicator', display_name: 'Adjudicación Demo' },
 ]
 
@@ -16,6 +17,12 @@ async function call(url, method, body) {
   const response = await fetch(url, { method, headers: HEADERS, body: body && JSON.stringify(body) })
   if (!response.ok) throw new Error(`${method} ${url}: ${response.status} ${await response.text()}`)
   return response.json()
+}
+
+/** ¿Hay cuentas en el emulador? Evita borrar un ensayo por error. */
+export async function usersExist() {
+  const { userInfo = [] } = await call(`${AUTH}/identitytoolkit.googleapis.com/v1/projects/${PROJECT}/accounts:query`, 'POST', {})
+  return userInfo.length > 0
 }
 
 export async function reset() {
@@ -34,8 +41,14 @@ export async function seed() {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  await reset()
+  if (await usersExist()) {
+    if (!process.argv.includes('--reset')) {
+      console.error('El emulador ya tiene cuentas y no se tocó nada. Para borrar TODO y empezar de cero: npm run seed:emulator -- --reset')
+      process.exit(1)
+    }
+    await reset()
+  }
   await seed()
-  console.log(`Emulador reiniciado. Contraseña de todas las cuentas: ${PASSWORD}`)
+  console.log(`Cuentas creadas. Contraseña de todas las cuentas: ${PASSWORD}`)
   for (const u of USERS) console.log(`  ${u.uid}@demo.test  ${u.role}`)
 }

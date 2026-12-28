@@ -1,7 +1,7 @@
 {
   "name": "diana-tgmd3-web",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0-rc.1",
   "type": "module",
   "engines": {
     "node": ">=20.19.0"
@@ -10,6 +10,7 @@
     "dev": "vite",
     "dev:emulator": "vite --mode emulator",
     "emulators": "sh scripts/with-java.sh firebase emulators:start --project demo-diana-tgmd3 --only auth,firestore",
+    "pilot:local": "node scripts/pilot-local.mjs",
     "seed:emulator": "node scripts/seed-emulator.mjs",
     "build": "tsc -b && vite build",
     "build:emulator": "tsc -b && vite build --mode emulator --outDir dist-emulator",

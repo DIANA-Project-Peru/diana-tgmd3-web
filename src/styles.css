@@ -101,19 +101,19 @@ dialog > :not(header) { margin: 0.8rem 1rem; } dialog > .data { width: calc(100%
 .player-times { display: flex; gap: 0.4rem; font-size: 0.84rem; color: var(--muted); font-variant-numeric: tabular-nums; } .player-times output { color: var(--ink); font-weight: 600; min-width: 4rem; } .player-times .right { margin-left: auto; }
 
 .skills { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 0.25rem; }
-.skills button { justify-content: space-between; font-size: 0.8rem; min-height: 32px; padding: 0.1rem 0.5rem; text-align: left; }
-.skills span { overflow: hidden; text-overflow: ellipsis; } .skills b { font-size: 0.76rem; color: var(--muted); font-weight: 600; }
+.skills button { justify-content: space-between; font-size: 0.78rem; min-height: 32px; padding: 0.1rem 0.4rem; gap: 0.2rem; text-align: left; }
+.skills span { overflow: hidden; text-overflow: ellipsis; } .skills b { font-size: 0.72rem; color: var(--muted); font-weight: 600; }
 .skills .done, .slot-list .done { background: #eef6f1; border-color: #a9cdb8; } .skills .done b { color: var(--ok); } .skills .none { background: #eceff1; }
 .skills [aria-current], .slot-list [aria-current] { border-color: var(--accent); box-shadow: inset 4px 0 0 var(--accent); background: var(--accent-soft); }
 
-.criteria { width: 100%; border-collapse: collapse; } .criteria thead th { text-align: left; padding: 0.15rem 0.3rem 0.35rem; font-size: 0.88rem; } .criteria thead button { min-height: 30px; padding: 0.1rem 0.6rem; }
+.criteria { width: 100%; border-collapse: collapse; table-layout: fixed; } .criteria thead th:not(:first-child) { width: 124px; } .criteria thead th { text-align: left; padding: 0.15rem 0.3rem 0.35rem; font-size: 0.88rem; } .criteria thead button { min-height: 30px; padding: 0.1rem 0.6rem; }
 .criteria tbody th { font-weight: 400; text-align: left; padding: 0.42rem 0.4rem; cursor: pointer; } .criteria tbody th b { margin-right: 0.45rem; }
 .criteria tbody tr { border-top: 1px solid #e3e8ec; } .criteria tbody tr.active { background: #f3f8fc; } .criteria td { padding: 0.35rem 0.3rem; width: 118px; vertical-align: middle; border: 2px solid transparent; } .criteria td.current { border-color: var(--accent); }
 .criteria td.absent { color: var(--muted); font-size: 0.85rem; } .criteria td small { display: block; line-height: 1.25; margin-top: 0.15rem; color: var(--muted); overflow-wrap: anywhere; } .criteria td small .link + .link { margin-left: 0.4rem; }
 .choice { display: flex; } .choice button { min-width: 34px; min-height: 36px; padding: 0; border-radius: 0; margin-left: -1px; flex: 1; font-weight: 700; } .choice button:first-child { border-radius: 5px 0 0 5px; } .choice button:last-of-type { border-radius: 0 5px 5px 0; }
 .choice .d1[aria-pressed='true'] { background: var(--one); border-color: var(--one); color: #fff; } .choice .d0[aria-pressed='true'] { background: var(--zero); border-color: var(--zero); color: #fff; } .choice .dn[aria-pressed='true'] { background: var(--no-soft); border-color: var(--no); color: #6b4500; } .choice button:disabled[aria-pressed='true'] { opacity: 1; }
 .choice.large { margin: 0.7rem 0; gap: 0.5rem; } .choice.large button { border-radius: 5px; margin: 0; min-height: 40px; }
-.criteria.watching-t1 td:nth-child(2), .criteria.watching-t2 td:nth-child(3) { background: #eaf3fa; } .criteria thead button small { font-weight: 400; margin-left: 0.3rem; color: var(--accent); }
+.criteria.watching-t1 td:nth-child(2), .criteria.watching-t2 td:nth-child(3) { background: #eaf3fa; } .criteria thead button { flex-direction: column; gap: 0; width: 100%; line-height: 1.15; } .criteria thead button small { font-weight: 400; min-height: 1.1em; color: var(--accent); }
 .laterality { display: flex; flex-wrap: wrap; gap: 0.2rem 1rem; font-size: 0.88rem; border-left: 4px solid var(--accent); padding: 0.2rem 0.6rem; background: #f3f8fc; margin-bottom: 0.4rem; } .laterality.unresolved { border-color: var(--no); background: var(--no-soft); } .laterality small { flex-basis: 100%; }
 .subset { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 0 1rem; max-height: 300px; overflow: auto; margin-top: 0.6rem; border-top: 1px solid var(--line); padding-top: 0.4rem; } .subset small { color: var(--muted); }
 .legend { font-size: 0.84rem; color: var(--muted); margin: 0.35rem 0; } .row-tools { display: flex; gap: 0.4rem; flex-wrap: wrap; } .row-tools button { min-height: 30px; font-size: 0.86rem; }

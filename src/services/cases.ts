@@ -78,13 +78,9 @@ export const setSelectionDelegate = (caseId: string, uid: string | null) =>
  * asignaciones vigentes se repiten en la versión nueva, sin copiar decisiones.
  */
 export async function supersedeCase(actor: UserProfile, campaign: Campaign, old: Case, source: CaseSource, assignments: readonly Assignment[], reason: string): Promise<string> {
-  const base = caseDocument(actor, campaign, source, old.version + 1)
-  // Con los mismos tiempos se parte de la selección anterior, que sigue siendo editable.
-  const sameTimes = old.csv_sha256 === source.csvSha256 && old.selection_state === 'confirmed'
-  const next: Case = {
-    ...base, laterality: lateralityOf(old),
-    ...(sameTimes ? { selection: old.selection, selection_state: old.selection_state, selection_source: old.selection_source, selected_by: old.selected_by, required_slots: old.required_slots } : {}),
-  }
+  // La pareja vuelve a elegirse: heredarla confirmada dejaría empezar con el
+  // error que motivó el cambio. La lateralidad se hereda y sigue editable.
+  const next: Case = { ...caseDocument(actor, campaign, source, old.version + 1), laterality: lateralityOf(old) }
   const raters = assignments.filter((a) => a.status !== 'withdrawn')
   const batch = writeBatch(db)
   const target = ref('cases', old.case_id)

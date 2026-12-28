@@ -10,7 +10,7 @@ export function LateralityBadge({ laterality, aspects }: { laterality: Lateralit
       {aspects.map((a) => (
         <span key={a} title={SOURCE_LABEL[laterality[`${a}_source`]]}>{ASPECT_LABEL[a]}: <b>{valueLabel(a, laterality[a])}</b></span>
       ))}
-      {unresolved && <small>No deduzca la preferencia de una sola ejecución. Siga el protocolo aprobado o consulte a su supervisor.</small>}
+      {unresolved && <small>No la deduzca de una sola ejecución: siga el protocolo aprobado.</small>}
     </div>
   )
 }

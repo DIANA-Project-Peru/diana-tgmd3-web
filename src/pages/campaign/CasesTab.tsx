@@ -60,7 +60,7 @@ export function CasesTab({ data, reload, notify }: { data: CampaignData; reload:
     }
     await supersedeCase(profile, campaign, c, source, assignments.filter((a) => a.case_id === c.case_id), reason)
     setReplacing(null)
-    notify(`${c.video_id} tiene la versión ${c.version + 1}. La anterior y sus evaluaciones se conservan.`)
+    notify(`${c.video_id} tiene la versión ${c.version + 1}. La anterior y sus evaluaciones se conservan. Revise ahora sus intentos y su lateralidad en «Preparación», antes de que alguien empiece.`)
     await reload()
   })
 
@@ -103,7 +103,7 @@ export function CasesTab({ data, reload, notify }: { data: CampaignData; reload:
       {active.length === 0 && fresh.length === 0 && <p className="muted">Abra una carpeta con pares MP4 y CSV para registrar participantes.</p>}
       {replacing && (
         <ReasonDialog title={`Versión nueva de ${replacing.video_id}`} confirm="Crear versión nueva" busy={action.busy} error={action.error} onClose={() => setReplacing(null)} onConfirm={(reason) => void replace(replacing, reason)}
-          description={`${changed(replacing) ? 'Usará el CSV de la carpeta abierta.' : 'Usará la misma segmentación, los intentos ya elegidos y la lateralidad registrada; podrá corregirlos antes de que alguien empiece.'} Los evaluadores vigentes empezarán de cero en la versión nueva: sus respuestas anteriores se conservan, pero no se copian.`} />
+          description={`${changed(replacing) ? 'Usará el CSV de la carpeta abierta.' : 'Usará la misma segmentación. Tendrá que volver a elegir los intentos no automáticos; la lateralidad se copia.'} Los evaluadores vigentes empezarán de cero en la versión nueva: sus respuestas anteriores se conservan, pero no se copian.`} />
       )}
     </>
   )

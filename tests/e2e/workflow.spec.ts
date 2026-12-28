@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { expect, test, type Browser, type Page } from '@playwright/test'
 import { parseCsv } from '../../src/domain/segmentation/csv.ts'
 import { reset, seed } from '../../scripts/seed-emulator.mjs'
-import { login, openFolder, saved, videoState, videoTime, watch } from './helpers.ts'
+import { login, openFolder, registerAll, saved, videoState, videoTime, watch } from './helpers.ts'
 import { SYNTHETIC } from './setup.ts'
 
 const FOLDER = join(SYNTHETIC, 'Videos')
@@ -63,7 +63,7 @@ test('supervisión: campaña, registro desde carpeta, elección de intentos y as
   await openFolder(page, FOLDER)
   await expect(page.getByText('2 pares listos en esta carpeta')).toBeVisible()
   await expect(page.getByText('1 archivo con incidencias')).toBeVisible()
-  await page.getByRole('button', { name: 'Registrar 2' }).click()
+  await registerAll(page, 2)
   await expect(page.getByText('Se registraron 2 participantes')).toBeVisible()
   await expect(page.getByRole('row', { name: /SYN_0001/ })).toContainText('Automática')
   await expect(page.getByRole('row', { name: /SYN_0002/ })).toContainText('Por elegir en 1 habilidad')
@@ -82,11 +82,13 @@ test('supervisión: campaña, registro desde carpeta, elección de intentos y as
   const confirm = page.getByRole('button', { name: 'Confirmar intentos' })
   await expect(page.getByRole('checkbox', { name: 'Puntuar' })).toHaveCount(3)
   await expect(confirm).toBeDisabled()
-  await page.getByRole('checkbox').nth(0).check()
-  await page.getByRole('checkbox').nth(2).check()
+  await page.locator('.attempts input[type=checkbox]').nth(0).check()
+  await page.locator('.attempts input[type=checkbox]').nth(2).check()
   await expect(confirm).toBeDisabled()
   await page.getByLabel('Papel de la repetición 2').selectOption('interrupted')
   await confirm.click()
+  await expect(page.getByTestId('selection-progress')).toContainText('1 de 1')
+  await page.getByRole('button', { name: 'Participantes', exact: true }).click()
   await expect(page.getByRole('row', { name: /SYN_0002/ })).toContainText('Confirmada por supervisor')
 })
 
@@ -204,6 +206,13 @@ test('segundo evaluador: 100 puntos con teclado, cegamiento y caso con intentos 
   await expect(page.locator('tbody tr')).toHaveCount(1)
   await openFolder(page, FOLDER)
   await page.getByRole('link', { name: 'Evaluar' }).click()
+  // Mantener pulsada una tecla de puntuación solo cuenta una vez.
+  await expect(page.locator('.criteria .d1').first()).toBeEnabled()
+  for (let i = 0; i < 4; i += 1) await page.keyboard.down('1')
+  await page.keyboard.up('1')
+  await expect(page.getByTestId('decided')).toHaveText('1 de 100')
+  await page.keyboard.press('ArrowUp')
+  await page.keyboard.press('Backspace')
   await scoreAll(page)
   await page.getByRole('button', { name: 'Revisar y enviar' }).click()
   await page.getByRole('button', { name: 'Enviar evaluación' }).click()
@@ -256,7 +265,7 @@ test('misma evaluación en dos pestañas: la segunda es de solo lectura', async 
 test('adjudicación: discrepancias, justificación y cierre', async ({ browser }) => {
   const page = await session(browser, 'adj1')
   await page.getByRole('link', { name: 'SYN' }).click()
-  await page.getByRole('link', { name: 'Adjudicar' }).click()
+  await page.getByRole('link', { name: 'Adjudicar', exact: true }).click()
   await openFolder(page, FOLDER)
   await expect(page.getByText('3 discrepancias de 100 casillas')).toBeVisible()
   await expect.poll(async () => (await videoState(page)).ready).toBeGreaterThan(1)
@@ -279,14 +288,18 @@ test('supervisión: progreso, exportación consolidada, reapertura y versión nu
   await expect(page.locator('.facts')).toContainText('2 de 3 (67 %)')
   await page.getByRole('button', { name: 'Resultados' }).click()
   await page.getByRole('button', { name: 'Cargar resultados' }).click()
-  await expect(page.getByText('2 evaluaciones y 1 adjudicaciones')).toBeVisible()
-  expect(await csvOf(page, 'CSV por criterio')).toHaveLength(300)
+  await expect(page.getByRole('button', { name: 'Vigentes (2)' })).toBeVisible()
+  expect(await csvOf(page, 'CSV por criterio')).toHaveLength(200)
   const people = await csvOf(page, 'CSV por participante')
-  expect(people.map((r) => [r.record_type, r.evaluator_id, r.total_score])).toEqual([['adjudication', 'ADJ01', '100'], ['evaluation', 'E01', 'NA'], ['evaluation', 'E02', '100']])
+  expect(people.map((r) => [r.record_type, r.evaluator_id, r.total_score, r.is_current])).toEqual([['evaluation', 'E01', 'NA', '1'], ['evaluation', 'E02', '100', '1']])
+  await page.getByRole('button', { name: 'Adjudicados (1)' }).click()
+  expect(await csvOf(page, 'CSV por criterio')).toHaveLength(100)
+  expect((await csvOf(page, 'CSV por participante')).map((r) => [r.record_type, r.evaluator_id, r.total_score])).toEqual([['adjudication', 'ADJ01', '100']])
+  await page.getByRole('button', { name: 'Vigentes (2)' }).click()
   const pairs = await csvOf(page, 'CSV de pares de evaluadores')
   expect([pairs.length, pairs.filter((r) => r.agree === '0').length]).toEqual([100, 3])
 
-  await page.getByRole('button', { name: 'Asignaciones' }).click()
+  await page.getByRole('button', { name: 'Asignaciones', exact: true }).click()
   await page.getByRole('row', { name: /SYN_0001.*E02/ }).getByRole('button', { name: 'Reabrir' }).click()
   await page.getByLabel('Motivo').fill('Revisar carrera')
   await page.getByRole('button', { name: 'Reabrir evaluación' }).click()
@@ -297,7 +310,7 @@ test('supervisión: progreso, exportación consolidada, reapertura y versión nu
   await page.getByLabel('Motivo').fill('Pareja equivocada')
   await page.getByRole('dialog').getByRole('button', { name: 'Crear versión nueva' }).click()
   await expect(page.getByRole('row', { name: /SYN_0002 · versión 2/ })).toContainText('Por elegir en 1 habilidad')
-  await page.getByRole('button', { name: 'Registro' }).click()
+  await page.getByRole('button', { name: 'Registro', exact: true }).click()
   await expect(page.getByText('Caso sustituido')).toBeVisible()
   await expect(page.getByText('Evaluación reabierta')).toBeVisible()
 })
@@ -316,9 +329,14 @@ test('evaluación reabierta: copia editable y original intacta', async ({ browse
   const sup = await session(browser, 'sup1')
   await sup.goto('/campanas/SYN?ver=resultados')
   await sup.getByRole('button', { name: 'Cargar resultados' }).click()
-  await sup.getByLabel('Alcance').selectOption('all')
-  const rows = await csvOf(sup, 'CSV por participante')
-  expect(rows.filter((r) => r.evaluator_id === 'E02').map((r) => [r.evaluation_revision, r.total_score])).toEqual([['1', '100'], ['2', '99']])
+  await expect(sup.getByRole('button', { name: 'Vigentes (2)' })).toBeVisible()
+  const now = await csvOf(sup, 'CSV por participante')
+  // La adjudicación anterior dejó de ser vigente al reabrir una de sus fuentes.
+  await sup.getByRole('button', { name: 'Históricos (2)' }).click()
+  const old = await csvOf(sup, 'CSV por participante')
+  const e02 = [...old, ...now].filter((r) => r.evaluator_id === 'E02').map((r) => [r.evaluation_revision, r.total_score])
+  expect(e02).toEqual([['1', '100'], ['2', '99']])
+  expect(old.map((r) => [r.record_type, r.not_current_reason])).toEqual([['adjudication', 'sources_changed'], ['evaluation', 'revision_replaced']])
 })
 
 test('campaña donde elige el primer evaluador: confirma los intentos y puntúa', async ({ browser }) => {
@@ -330,7 +348,7 @@ test('campaña donde elige el primer evaluador: confirma los intentos y puntúa'
   await sup.getByRole('dialog').getByRole('button', { name: 'Crear campaña' }).click()
   await sup.getByRole('link', { name: 'SYN-R' }).click()
   await openFolder(sup, FOLDER)
-  await sup.getByRole('button', { name: 'Registrar 2' }).click()
+  await registerAll(sup, 2)
   await sup.getByLabel('Seleccionar SYN_0002').check()
   await sup.getByRole('combobox', { name: 'Evaluador' }).selectOption('rater1')
   await sup.getByRole('button', { name: 'Asignar 1' }).click()
@@ -339,8 +357,8 @@ test('campaña donde elige el primer evaluador: confirma los intentos y puntúa'
   await openFolder(page, FOLDER)
   await page.getByRole('row', { name: /SYN_0002\s*SYN-R/ }).getByRole('link').click()
   await expect(page.getByText('Elija los intentos antes de evaluar')).toBeVisible()
-  await page.getByRole('checkbox').nth(1).check()
-  await page.getByRole('checkbox').nth(2).check()
+  await page.locator('.attempts input[type=checkbox]').nth(1).check()
+  await page.locator('.attempts input[type=checkbox]').nth(2).check()
   await page.getByLabel('Papel de la repetición 1').selectOption('practice')
   await page.getByRole('button', { name: 'Confirmar intentos' }).click()
   await scoreAll(page)
@@ -388,7 +406,15 @@ test('diseño: sin desplazamiento horizontal y criterios visibles', async ({ bro
   await page.getByRole('button', { name: 'Cerrar', exact: true }).click()
   await expect(page.getByTestId('video')).toBeVisible()
   await page.locator('.skills button').nth(6).click()
-  for (const [width, height] of [[1366, 768], [1920, 1080], [1024, 768], [820, 1180]]) {
+  // Cambiar de intento no mueve los botones de puntuación.
+  const place = async () => JSON.stringify(await page.locator('.criteria .d1').evaluateAll((all) => all.map((b) => { const r = b.getBoundingClientRect(); return [r.x, r.y, r.width] })))
+  const before = await place()
+  await page.keyboard.press('d')
+  await expect(page.locator('.player-tag')).toContainText('Intento 2')
+  expect(await place()).toBe(before)
+  // Ningún nombre de habilidad queda cortado a 1366 px.
+  expect(await page.locator('.skills span:first-child').evaluateAll((all) => all.filter((x) => x.scrollWidth > x.clientWidth).length)).toBe(0)
+  for (const [width, height] of [[1366, 768], [1440, 900], [1920, 1080], [1024, 768], [820, 1180]]) {
     await page.setViewportSize({ width, height })
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${width}`).toBeLessThanOrEqual(0)
     if (width >= 1366) {

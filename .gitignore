@@ -22,6 +22,11 @@ playwright-report
 *.xlsx
 /Videos/
 /exportaciones/
+.pilot-data
+firebase-export-*
+TGMD3_*.zip
+TGMD3_*.json
+*_respaldo.json
 # Credenciales administrativas
 *service-account*.json
 *serviceAccount*.json

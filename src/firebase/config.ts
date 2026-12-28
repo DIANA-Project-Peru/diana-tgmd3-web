@@ -6,6 +6,8 @@ export interface FirebaseEnv {
   authDomain: string
   projectId: string
   appId: string
+  /** Qué base de datos es. Se muestra siempre que no sea producción. */
+  environment: 'emulator' | 'staging' | 'production'
   useEmulators: boolean
 }
 
@@ -29,5 +31,10 @@ export function readFirebaseEnv(env: Record<string, unknown>): FirebaseEnv {
   if (useEmulators && !demo) throw new ConfigError(`Los emuladores exigen un proyecto «demo-*» y se recibió «${config.projectId}».`)
   if (!useEmulators && demo) throw new ConfigError('Un proyecto «demo-*» solo puede usarse con VITE_USE_FIREBASE_EMULATORS=true.')
   if (env.MODE === 'emulator' && !useEmulators) throw new ConfigError('El modo «emulator» exige VITE_USE_FIREBASE_EMULATORS=true.')
-  return { ...config, useEmulators }
+  const declared = get('VITE_APP_ENV')
+  if (useEmulators) return { ...config, useEmulators, environment: 'emulator' }
+  if (declared !== 'staging' && declared !== 'production') throw new ConfigError('Defina VITE_APP_ENV como staging o production, según el proyecto Firebase.')
+  // El desarrollo local nunca trabaja contra producción.
+  if (declared === 'production' && env.DEV === true) throw new ConfigError('El servidor de desarrollo no puede usar el proyecto de producción. Use staging o los emuladores.')
+  return { ...config, useEmulators, environment: declared }
 }

@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { describe, expect, test } from 'vitest'
 import { Sha256 } from '../../src/domain/sha256.ts'
 import { buildInventory } from '../../src/media/inventory.ts'
+import { checkNetlify } from '../../scripts/check-netlify.mjs'
 import { readFirebaseEnv } from '../../src/firebase/config.ts'
 import { initialSelection, pendingSkills, requiredSlots } from '../../src/domain/cases/selection.ts'
 import { makeCsv } from './fixtures.ts'
@@ -39,8 +40,11 @@ describe('inventario', () => {
 })
 
 test('guardas de entorno', () => {
-  const real = { VITE_FIREBASE_API_KEY: 'k', VITE_FIREBASE_PROJECT_ID: 'proyecto', MODE: 'production' }
+  const real = { VITE_FIREBASE_API_KEY: 'k', VITE_FIREBASE_PROJECT_ID: 'proyecto', VITE_APP_ENV: 'production', MODE: 'production' }
   expect(readFirebaseEnv(real).useEmulators).toBe(false)
+  expect(readFirebaseEnv({ ...real, VITE_APP_ENV: 'staging', DEV: true }).environment).toBe('staging')
+  expect(() => readFirebaseEnv({ ...real, DEV: true })).toThrow(/desarrollo/)
+  expect(() => readFirebaseEnv({ ...real, VITE_APP_ENV: '' })).toThrow(/VITE_APP_ENV/)
   expect(() => readFirebaseEnv({})).toThrow(/Falta/)
   expect(() => readFirebaseEnv({ ...real, VITE_USE_FIREBASE_EMULATORS: 'true' })).toThrow(/demo/)
   expect(() => readFirebaseEnv({ ...real, VITE_FIREBASE_PROJECT_ID: 'demo-x' })).toThrow(/demo/)
@@ -67,4 +71,13 @@ describe.skipIf(!dir || !existsSync(dir))('colección real (local)', () => {
     for (const s of segments) if (pendingSkills(initialSelection(s)).length === 0) expect(requiredSlots(initialSelection(s))).toHaveLength(100)
     expect(new Set(items.flatMap((i) => i.issues.map((x) => x.code)))).toEqual(new Set(['attempts_extra']))
   })
+})
+
+test('Netlify: las vistas previas nunca compilan contra producción', () => {
+  const env = { VITE_FIREBASE_API_KEY: 'k', VITE_FIREBASE_PROJECT_ID: 'p', VITE_APP_ENV: 'production' }
+  expect(() => checkNetlify({ NETLIFY: 'true', CONTEXT: 'production', ...env })).not.toThrow()
+  expect(() => checkNetlify({ NETLIFY: 'true', CONTEXT: 'deploy-preview', ...env })).toThrow(/producción/)
+  expect(() => checkNetlify({ NETLIFY: 'true', CONTEXT: 'branch-deploy', ...env, VITE_APP_ENV: 'staging' })).not.toThrow()
+  expect(() => checkNetlify({ NETLIFY: 'true', CONTEXT: 'production' })).toThrow(/VITE_FIREBASE_API_KEY/)
+  expect(() => checkNetlify({})).not.toThrow()
 })

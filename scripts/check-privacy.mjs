@@ -7,7 +7,7 @@ import { extname, join } from 'node:path'
 const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)]))
 const tracked = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { encoding: 'utf8' }).split('\n').filter((f) => f && existsSync(f))
 const files = [...tracked, ...['dist', 'dist-emulator'].filter(existsSync).flatMap(walk)]
-const FORBIDDEN = new Set(['.mp4', '.mov', '.mkv', '.avi', '.webm', '.csv', '.xlsx', '.jpg', '.jpeg', '.png', '.gif', '.pdf', '.db', '.sqlite'])
+const FORBIDDEN = new Set(['.mp4', '.mov', '.mkv', '.avi', '.webm', '.csv', '.xlsx', '.jpg', '.jpeg', '.png', '.gif', '.pdf', '.db', '.sqlite', '.zip'])
 const PATTERNS = [
   [/C\d{3}_V\d{6}/, 'código real de participante'],
   [/\/home\/[a-z]/, 'ruta local'],
@@ -18,7 +18,9 @@ const PATTERNS = [
 ]
 const problems = []
 for (const file of files) {
-  if (FORBIDDEN.has(extname(file).toLowerCase())) problems.push(`${file}: tipo de archivo no permitido`)
+  // Únicas imágenes admitidas: capturas hechas con el video sintético de las pruebas.
+  const synthetic = /^docs\/capturas\/[\w-]+\.png$/.test(file)
+  if (!synthetic && FORBIDDEN.has(extname(file).toLowerCase())) problems.push(`${file}: tipo de archivo no permitido`)
   if (/(^|\/)\.env(\.local|$)/.test(file)) problems.push(`${file}: configuración local`)
   if (statSync(file).size > 2_000_000) problems.push(`${file}: demasiado grande`)
   // Una compilación de producción sí contiene la configuración pública del SDK.

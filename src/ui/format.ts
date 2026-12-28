@@ -33,7 +33,7 @@ export function download(name: string, body: string | Uint8Array<ArrayBuffer>, t
 
 /** Nombres cortos para la navegación; el nombre completo está en el catálogo. */
 export const SHORT_SKILL: Record<SkillId, string> = {
-  run: 'Carrera', gallop: 'Galope', hop: 'Salto en un pie', skip: 'Skip', horizontal_jump: 'Salto horizontal', slide: 'Desplaz. lateral',
+  run: 'Carrera', gallop: 'Galope', hop: 'Salto en un pie', skip: 'Skip', horizontal_jump: 'Salto horiz.', slide: 'Desp. lateral',
   strike_two_hands: 'Golpe 2 manos', strike_one_hand: 'Golpe 1 mano', dribble_one_hand: 'Bote', catch_two_hands: 'Recepción', kick: 'Patear',
   overhand_throw: 'Lanz. encima', underhand_throw: 'Lanz. debajo',
 }

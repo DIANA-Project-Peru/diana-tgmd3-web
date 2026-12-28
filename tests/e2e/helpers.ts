@@ -25,3 +25,9 @@ export function watch(page: Page) {
   })
   return { errors, requests }
 }
+
+/** Marca todos los participantes nuevos de la carpeta y los registra. */
+export async function registerAll(page: Page, count: number) {
+  await page.getByRole('button', { name: 'Marcar los visibles' }).click()
+  await page.getByRole('button', { name: `Registrar ${count}`, exact: true }).click()
+}

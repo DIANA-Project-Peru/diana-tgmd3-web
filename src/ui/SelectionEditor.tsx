@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react'
 import { getCatalog } from '../domain/tgmd3/catalog.ts'
 import type { SkillId } from '../domain/tgmd3/types.ts'
 import { DISCARD_ROLE_LABEL, type Case, type DiscardRole, type SelectionMap, type SkillSelection } from '../domain/model.ts'
+import { checkDuration } from '../domain/segmentation/index.ts'
 import { decisionsNeeded, segmentsOf, selectionErrors } from '../domain/cases/selection.ts'
 import { formatTime, SHORT_SKILL } from './format.ts'
 import { SegmentPlayer, type PlayerHandle } from './SegmentPlayer.tsx'
@@ -20,6 +21,8 @@ export function SelectionEditor({ value: c, file, busy, error, onConfirm, confir
   const own = segmentsOf(c.segments, skillId)
   const [viewed, setViewed] = useState<string | null>(null)
   const player = useRef<PlayerHandle>(null)
+  /** Los tiempos deben caber en el video también al elegir, no solo al evaluar. */
+  const [timing, setTiming] = useState<string | null>(null)
   const current = selection[skillId]
   const skill = skills.find((s) => s.id === skillId)!
   const segment = own.find((s) => s.id === viewed) ?? own[0]
@@ -42,7 +45,7 @@ export function SelectionEditor({ value: c, file, busy, error, onConfirm, confir
     <div className="workspace">
       <div className="work-left">
         {segment
-          ? <SegmentPlayer ref={player} file={file} fps={c.fps} segment={{ ...segment, label: `Repetición ${segment.repeat}${role(segment.id) ? ` · ${role(segment.id)}` : ''}` }} />
+          ? <SegmentPlayer ref={player} file={file} fps={c.fps} onDuration={(seconds) => setTiming(checkDuration(c.segments, seconds)[0]?.message ?? null)} segment={{ ...segment, label: `Repetición ${segment.repeat}${role(segment.id) ? ` · ${role(segment.id)}` : ''}` }} />
           : <div className="player-empty">No hay segmentos de {skill.name_es.toLowerCase()} en el CSV.</div>}
         <nav className="skills" aria-label="Habilidades">
           {skills.map((s, i) => (everything || needed.has(s.id)) && (
@@ -90,11 +93,12 @@ export function SelectionEditor({ value: c, file, busy, error, onConfirm, confir
           <textarea maxLength={500} value={current.note} onChange={(e) => update({ note: e.target.value })} />
         </label>
         {errors[skillId] && <ul className="todo-list">{errors[skillId].map((e) => <li key={e}>{e}</li>)}</ul>}
+        {timing && <p role="alert">{timing} Corrija la segmentación antes de elegir intentos.</p>}
         {error && <p role="alert">{error}</p>}
         <div className="work-foot">
           <span>{pending === 0 ? 'Todas las habilidades están listas.' : `Faltan ${pending} ${pending === 1 ? 'habilidad' : 'habilidades'}.`}</span>
           {errors[skillId] === undefined && pending > 0 && <button type="button" onClick={() => { setSkillId(Object.keys(errors)[0] as SkillId); setViewed(null) }}>Siguiente pendiente</button>}
-          <button type="button" className="primary" disabled={pending > 0 || busy} onClick={() => onConfirm(selection)}>{confirmLabel}</button>
+          <button type="button" className="primary" disabled={pending > 0 || busy || timing !== null} onClick={() => onConfirm(selection)}>{confirmLabel}</button>
         </div>
       </section>
     </div>

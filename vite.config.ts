@@ -1,5 +1,8 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
+import { checkNetlify } from './scripts/check-netlify.mjs'
+
+checkNetlify(process.env)
 
 export default defineConfig({
   plugins: [react()],

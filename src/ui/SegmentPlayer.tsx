@@ -230,7 +230,7 @@ export function SegmentPlayer({ file, fps, segment, onDuration, onFailure, ref }
           <button type="button" onClick={toggleFullscreen} title="Pantalla completa (F)">Pantalla completa</button>
         </div>
         <div className="player-times">
-          <output data-testid="position">{(position - segment.start).toFixed(2).replace('.', ',')} s</output>
+          <output data-testid="position">{(margin === 0 ? Math.max(0, position - segment.start) : position - segment.start).toFixed(2).replace('.', ',')} s</output>
           <span>de {(segment.end - segment.start).toFixed(2).replace('.', ',')} s</span>
           <span className="right">En el video: {formatTime(segment.start)} – {formatTime(segment.end)}</span>
         </div>

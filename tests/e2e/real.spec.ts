@@ -2,7 +2,7 @@
 // apunta a la carpeta local. No guarda imágenes ni datos: solo recuentos.
 import { expect, test } from '@playwright/test'
 import { reset, seed } from '../../scripts/seed-emulator.mjs'
-import { login, openFolder, saved, videoState, videoTime, watch } from './helpers.ts'
+import { login, openFolder, registerAll, saved, videoState, videoTime, watch } from './helpers.ts'
 
 const DIR = process.env.DIANA_DATA_DIR ?? ''
 test.skip(!DIR, 'Defina DIANA_DATA_DIR para probar la colección real')
@@ -23,7 +23,7 @@ test('registro de los 58 casos', async ({ page }) => {
   await expect(page.getByText('58 pares listos')).toBeVisible()
   log('importar carpeta y validar 58 CSV (ms)', Date.now() - start)
   await expect(page.getByText('con incidencias')).toHaveCount(0)
-  await page.getByRole('button', { name: 'Registrar 58' }).click()
+  await registerAll(page, 58)
   await expect(page.getByText('Se registraron 58')).toBeVisible({ timeout: 60_000 })
   await expect(page.getByRole('cell', { name: 'Automática (dos elegibles)' })).toHaveCount(35)
   await expect(page.getByRole('cell', { name: /Por elegir en/ })).toHaveCount(23)
@@ -37,13 +37,81 @@ test('registro de los 58 casos', async ({ page }) => {
   expect(net.errors).toEqual([])
 })
 
+test('piloto: ocho participantes desde la carpeta completa, para dos evaluadores', async ({ page }) => {
+  await login(page, 'sup1')
+  await page.getByRole('button', { name: 'Crear campaña' }).click()
+  await page.getByLabel('Código').fill('OCHO')
+  await page.getByLabel('Nombre').fill('Ocho')
+  await page.getByRole('dialog').getByRole('button', { name: 'Crear campaña' }).click()
+  await page.getByRole('link', { name: 'OCHO' }).click()
+  await openFolder(page, DIR)
+  const picker = page.getByRole('region', { name: 'Registrar participantes' })
+  // DIANA_PILOT_IDS="id1,id2,…" usa una lista concreta; si no, 6 directos y 2 con extras.
+  const ids = (process.env.DIANA_PILOT_IDS ?? '').split(',').filter(Boolean)
+  if (ids.length > 0) {
+    for (const id of ids) { await picker.getByLabel('Buscar en la carpeta').fill(id); await picker.getByRole('checkbox').check() }
+  } else {
+    for (const [kind, n] of [[/^Directos/, 6], [/^Con intentos/, 2]] as const) { await picker.getByRole('button', { name: kind }).click(); for (let i = 0; i < n; i += 1) await picker.getByRole('checkbox').nth(i).check() }
+  }
+  await picker.getByRole('button', { name: 'Registrar 8' }).click()
+  await expect(page.getByText('Se registraron 8 participantes')).toBeVisible()
+  const segments = await page.locator('.data tbody tr td:nth-child(3)').allTextContents()
+  log('piloto: segmentos por participante', segments.join(' '))
+  expect(segments).toHaveLength(8)
+  expect(segments.filter((x) => x === '26')).toHaveLength(6)
+  for (const rater of ['rater1', 'rater2']) {
+    await page.getByRole('button', { name: 'Seleccionar todos' }).click()
+    await page.getByRole('combobox', { name: 'Evaluador' }).selectOption(rater)
+    await page.getByRole('button', { name: 'Asignar 8' }).click()
+    await expect(page.getByText(/recibió 8 participantes/)).toBeVisible()
+  }
+  await expect(page.locator('.facts')).toContainText('0 de 16')
+})
+
+test('las 30 selecciones pendientes se pueden recorrer y ver, sin decidir nada', async ({ page }) => {
+  test.setTimeout(240_000)
+  await login(page, 'sup1')
+  await page.getByRole('link', { name: 'REAL' }).click()
+  await openFolder(page, DIR)
+  await page.getByRole('button', { name: 'Preparación' }).click()
+  await expect(page.getByTestId('selection-progress')).toContainText('0 de 30 selecciones')
+  await page.getByRole('link', { name: 'Elegir intentos: empezar' }).click()
+  const seen = new Set<string>()
+  let repetitions = 0
+  let skills = 0
+  while (true) {
+    await expect(page.getByTestId('video')).toBeVisible({ timeout: 60_000 })
+    await expect.poll(async () => (await videoState(page)).ready).toBeGreaterThan(1)
+    seen.add(await page.locator('.work-top strong').innerText())
+    const count = await page.locator('.skills button').count()
+    for (let s = 0; s < count; s += 1) {
+      await page.locator('.skills button').nth(s).click()
+      const views = page.getByRole('button', { name: /^Ver repetición/ })
+      expect(await views.count()).toBe(3)
+      for (let r = 0; r < 3; r += 1) {
+        await views.nth(r).click()
+        await expect.poll(() => page.getByTestId('video').evaluate((v: HTMLVideoElement) => !v.seeking && v.readyState > 1), { intervals: [20] }).toBe(true)
+        repetitions += 1
+      }
+      skills += 1
+    }
+    await expect(page.getByRole('button', { name: /^Confirmar/ })).toBeDisabled()
+    if (seen.size === 23) break
+    const before = await page.locator('.work-top strong').innerText()
+    await page.getByRole('link', { name: 'Dejar para después' }).click()
+    await expect(page.locator('.work-top strong')).not.toHaveText(before)
+  }
+  log('casos / selecciones / repeticiones vistas', `${seen.size} / ${skills} / ${repetitions}`)
+  expect([seen.size, skills, repetitions]).toEqual([23, 30, 90])
+})
+
 test('evaluación completa de un video real AV1', async ({ page }) => {
   const net = watch(page)
   await login(page, 'rater1')
   await openFolder(page, DIR)
   await expect(page.getByText('58 pares listos')).toBeVisible()
   const start = Date.now()
-  await page.locator('tbody tr').first().getByRole('link').click()
+  await page.getByRole('row', { name: /REAL/ }).first().getByRole('link').click()
   await expect(page.getByTestId('video')).toBeVisible({ timeout: 60_000 })
   log('abrir y verificar SHA-256 del primer video (ms)', Date.now() - start)
   await expect.poll(async () => (await videoState(page)).ready).toBeGreaterThan(1)
@@ -91,7 +159,7 @@ test('recursos: seis videos seguidos no acumulan elementos ni memoria', async ({
   const heap = async () => { await cdp.send('HeapProfiler.collectGarbage'); return ((await cdp.send('Runtime.getHeapUsage')) as { usedSize: number }).usedSize / 1e6 }
   const sizes: number[] = []
   for (const position of [2, 7, 8, 10, 11, 13]) {
-    await page.locator('tbody tr').nth(position).getByRole('link').click()
+    await page.getByRole('row', { name: /REAL/ }).nth(position).getByRole('link').click()
     await expect(page.getByTestId('video')).toBeVisible({ timeout: 60_000 })
     await expect.poll(async () => (await videoState(page)).ready).toBeGreaterThan(1)
     await page.getByRole('button', { name: /Mis evaluaciones/ }).click()

@@ -235,7 +235,7 @@ export function EvaluationView({ profile, assignment, value: c, evaluation, file
                 <th scope="col">Criterio</th>
                 {TRIAL_KEYS.map((t) => (
                   <th key={t} scope="col">
-                    {trials.includes(t) ? <button type="button" aria-pressed={activeTrial === t} onClick={() => { if (activeTrial === t) player.current?.restart(); else setTrial(t) }}>{TRIAL_NAME[t]}{activeTrial === t && <small>en pantalla</small>}</button> : TRIAL_NAME[t]}
+                    {trials.includes(t) ? <button type="button" aria-pressed={activeTrial === t} onClick={() => { if (activeTrial === t) player.current?.restart(); else setTrial(t) }}>{TRIAL_NAME[t]}<small aria-hidden={activeTrial !== t}>{activeTrial === t ? 'en pantalla' : ' '}</small></button> : TRIAL_NAME[t]}
                   </th>
                 ))}
               </tr>

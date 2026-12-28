@@ -18,7 +18,7 @@ export function Layout() {
     <>
       <header className="site">
         <strong>DIANA</strong><span title={`Versión ${APP_VERSION}`}>Evaluación TGMD-3 <small>{APP_VERSION}</small></span>
-        {firebaseEnv.useEmulators && <em className="env">Entorno de prueba</em>}
+        {firebaseEnv.environment !== 'production' && <em className="env">{firebaseEnv.environment === 'emulator' ? 'Emulador local' : 'Entorno de pruebas'}</em>}
         <nav aria-label="Principal">
           {profile.role === 'rater' && <NavLink to="/evaluaciones" className={evaluating ? 'active' : undefined}>Mis evaluaciones</NavLink>}
           {(manages || profile.role === 'adjudicator') && <NavLink to="/campanas">{manages ? 'Campañas' : 'Adjudicación'}</NavLink>}
