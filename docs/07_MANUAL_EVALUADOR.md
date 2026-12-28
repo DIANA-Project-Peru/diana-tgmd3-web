@@ -1,0 +1,65 @@
+# 07 · Manual del evaluador
+
+Necesita Chrome o Edge actualizados en una computadora, su cuenta y la carpeta con los videos y sus CSV.
+
+## Primera vez
+
+Recibirá un correo para elegir su contraseña. Después entre en la dirección de la aplicación con su correo.
+
+## Cada sesión
+
+1. **Abra la carpeta** en «Mis evaluaciones». El navegador le pedirá permiso para verla. Si usa «Otra forma de abrir», puede decir «subir»: los archivos no se suben.
+2. **Elija un participante** o pulse «Empezar» o «Continuar».
+3. La aplicación **verifica el video** unos segundos. Si dice que los archivos no corresponden, no siga: avise a su supervisor.
+4. Si le pide **elegir los intentos**, vea todas las repeticiones, marque las dos del protocolo e indique qué son las demás. No elija por la calidad de la ejecución. Después de confirmar no podrá cambiarlo.
+
+## Evaluar
+
+- El video repite solo el intento elegido. «Intento 1» e «Intento 2» cambian la ejecución.
+- Para cada criterio: **1** cumple, **0** no cumple, **NO** no se puede observar. Pulse otra vez para borrar.
+- **NO** pide un motivo. No use 0 cuando no pudo ver algo.
+- «Qué observar» explica el criterio seleccionado.
+- «Marcar instante» guarda el momento que respalda su decisión.
+- «Intento no evaluable…» aplica un motivo a los criterios que queden sin decidir.
+- «Margen» muestra unos instantes antes y después, sin cambiar los tiempos.
+- «Zoom» amplía; arrastre la imagen para moverla.
+
+### Atajos
+
+| Tecla | Acción |
+|---|---|
+| Espacio | Reproducir o pausar |
+| ← → | Medio segundo atrás o adelante |
+| , . | Un fotograma atrás o adelante (aproximado) |
+| R · L · F | Reiniciar · bucle · pantalla completa |
+| − + | Velocidad |
+| A D | Intento 1 · intento 2 |
+| ↑ ↓ | Criterio anterior o siguiente |
+| 1 0 | Puntuar y pasar al siguiente criterio |
+| N y luego 1–4 | No observable y su motivo |
+| Retroceso | Borrar la decisión |
+| M · H | Marcar instante · qué observar |
+| Re Pág, Av Pág | Habilidad anterior o siguiente |
+| ? | Ver los atajos |
+
+No actúan mientras escribe una nota.
+
+## Guardado
+
+| Indicador | Qué hacer |
+|---|---|
+| Guardado | Nada: está en el servidor |
+| Guardando… / Pendiente de sincronización | Espere un momento antes de cerrar |
+| Sin conexión | Puede seguir. Se conserva en este equipo y se envía al volver la red |
+| Error al guardar | Pulse «Reintentar». Si continúa, avise a su supervisor |
+| Conflicto de versión | Otra sesión cambió lo mismo. Elija qué valor conservar |
+
+Puede cerrar y continuar otro día. Si hubo un corte de red, vuelva a entrar **en el mismo equipo y navegador** para que se envíe lo pendiente.
+
+## Enviar
+
+«Revisar y enviar» muestra lo que falta. Los puntajes aparecen después de enviar. Una evaluación enviada solo puede cambiarse si un supervisor la reabre.
+
+## Cuidado de los datos
+
+No escriba nombres ni datos del niño o la niña en las notas. No comparta la carpeta ni comente sus puntuaciones con otros evaluadores.

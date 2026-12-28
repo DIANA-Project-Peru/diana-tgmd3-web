@@ -1,0 +1,28 @@
+node_modules
+dist
+dist-*
+.tools
+.env
+.env.local
+.env.*.local
+*.log
+.firebase
+test-results
+playwright-report
+.DS_Store
+.vscode
+.idea
+# Material de participantes: nunca se versiona
+*.mp4
+*.mov
+*.mkv
+*.avi
+*.webm
+*.csv
+*.xlsx
+/Videos/
+/exportaciones/
+# Credenciales administrativas
+*service-account*.json
+*serviceAccount*.json
+*adminsdk*.json

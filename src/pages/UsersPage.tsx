@@ -1,0 +1,69 @@
+import { useState } from 'react'
+import { ROLE_LABEL, ROLES, type Role, type UserProfile } from '../domain/model.ts'
+import { inviteUser, listUsers, resendInvite, updateUser, writeProfile } from '../services/users.ts'
+import { useProfile } from '../state/session.ts'
+import { useAction, useAsync } from '../state/useAsync.ts'
+import { Async } from '../ui/Async.tsx'
+import { Dialog } from '../ui/Dialog.tsx'
+
+const CODE = '[A-Za-z0-9_\\-]{2,20}'
+
+export function UsersPage() {
+  const me = useProfile()
+  const state = useAsync(listUsers)
+  const action = useAction()
+  const [adding, setAdding] = useState(false)
+  const [message, setMessage] = useState('')
+  const change = (user: UserProfile, changes: Parameters<typeof updateUser>[2]) => void action.run(async () => { await updateUser(me, user, changes); await state.reload() })
+  return (
+    <main className="page">
+      <div className="page-head"><h1>Usuarios</h1><button type="button" className="primary" onClick={() => { setMessage(''); action.clear(); setAdding(true) }}>Invitar usuario</button></div>
+      {message && <p className="notice" role="status">{message}</p>}
+      {action.error && !adding && <p role="alert">{action.error}</p>}
+      <Async state={state}>{(users) => (
+        <>
+          <table className="data">
+            <thead><tr><th>Código</th><th>Nombre</th><th>Correo</th><th>Rol</th><th>Acceso</th><th /></tr></thead>
+            <tbody>{users.map((u) => (
+              <tr key={u.uid}>
+                <td><b>{u.code}</b></td><td>{u.display_name}</td><td>{u.email}</td>
+                <td>{u.uid === me.uid ? ROLE_LABEL[u.role] : (
+                  <select aria-label={`Rol de ${u.code}`} value={u.role} disabled={action.busy} onChange={(e) => { const role = e.target.value as Role; if (window.confirm(`¿Cambiar el rol de ${u.code} a ${ROLE_LABEL[role]}?`)) change(u, { role }) }}>{ROLES.map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}</select>
+                )}</td>
+                <td>{u.status === 'active' ? 'Habilitado' : 'Deshabilitado'}</td>
+                <td className="right">
+                  <button type="button" disabled={action.busy} onClick={() => void action.run(() => resendInvite(u.email)).then((ok) => { if (ok) setMessage(`Se envió a ${u.email} un correo para elegir contraseña.`) })}>Enviar correo de acceso</button>
+                  {u.uid !== me.uid && <button type="button" disabled={action.busy} onClick={() => { if (window.confirm(u.status === 'active' ? `¿Deshabilitar a ${u.code}? Dejará de poder leer y guardar de inmediato. Sus evaluaciones se conservan.` : `¿Habilitar a ${u.code}?`)) change(u, { status: u.status === 'active' ? 'disabled' : 'active' }) }}>{u.status === 'active' ? 'Deshabilitar' : 'Habilitar'}</button>}
+                </td>
+              </tr>
+            ))}</tbody>
+          </table>
+          <p className="hint">El código identifica al usuario en las exportaciones. No dé el rol de supervisor o adjudicador a quien aún evalúa: esos roles leen evaluaciones enviadas.</p>
+          {adding && <Invite taken={users.map((u) => u.code.toLowerCase())} onClose={() => setAdding(false)} onDone={(text) => { setAdding(false); setMessage(text); void state.reload() }} />}
+        </>
+      )}</Async>
+    </main>
+  )
+}
+
+function Invite({ taken, onClose, onDone }: { taken: string[]; onClose: () => void; onDone: (message: string) => void }) {
+  const me = useProfile()
+  const action = useAction()
+  const [form, setForm] = useState({ display_name: '', email: '', code: '', role: 'rater' as Role })
+  const [uid, setUid] = useState('')
+  const repeated = taken.includes(form.code.toLowerCase())
+  return (
+    <Dialog title="Invitar usuario" onClose={onClose}>
+      <form onSubmit={(e) => { e.preventDefault(); void action.run(() => (uid.trim() ? writeProfile(me, uid.trim(), { ...form, email: form.email.trim() }) : inviteUser(me, { ...form, email: form.email.trim() }))).then((ok) => { if (ok) onDone(uid.trim() ? `${form.code} quedó habilitado.` : `Se invitó a ${form.email}. Recibirá un correo para elegir su contraseña.`) }) }}>
+        <label className="field">Nombre<input required maxLength={80} value={form.display_name} onChange={(e) => setForm({ ...form, display_name: e.target.value })} /></label>
+        <label className="field">Correo electrónico<input type="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></label>
+        <label className="field">Código<input required pattern={CODE} title="De 2 a 20 letras, números, guion o guion bajo" placeholder="E01" value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} /></label>
+        {repeated && <p role="alert">Ese código ya está en uso.</p>}
+        <label className="field">Rol<select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value as Role })}>{ROLES.map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}</select></label>
+        <details><summary>La cuenta ya existe en Firebase</summary><label className="field">Identificador (UID)<input value={uid} onChange={(e) => setUid(e.target.value)} /></label><p className="hint">Úselo si la persona ve «Cuenta no habilitada» o si una invitación quedó a medias.</p></details>
+        {action.error && <p role="alert">{action.error}</p>}
+        <div className="actions"><button type="button" onClick={onClose}>Cancelar</button><button className="primary" disabled={action.busy || repeated}>{uid.trim() ? 'Habilitar cuenta' : 'Invitar'}</button></div>
+      </form>
+    </Dialog>
+  )
+}

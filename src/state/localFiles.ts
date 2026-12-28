@@ -1,0 +1,62 @@
+import { createContext, useContext, useEffect, useState } from 'react'
+import type { LocalItem } from '../media/inventory.ts'
+
+export interface LocalFilesApi {
+  items: LocalItem[]
+  loading: boolean
+  error: string | null
+  find(videoId: string): LocalItem | undefined
+  /** Reemplaza el inventario; con `add` conserva lo ya abierto. */
+  load(files: Iterable<File>, add?: boolean): Promise<void>
+  pick(): Promise<void>
+  /** Huella del MP4; se calcula una vez por archivo y sesión. */
+  hash(item: LocalItem, onProgress: (fraction: number) => void, signal: AbortSignal): Promise<string>
+  cachedHash(item: LocalItem): string | null
+}
+
+export const LocalFilesContext = createContext<LocalFilesApi | null>(null)
+
+export function useLocalFiles(): LocalFilesApi {
+  const value = useContext(LocalFilesContext)
+  if (!value) throw new Error('Falta LocalFilesProvider')
+  return value
+}
+
+export interface Expected { video_id: string; video_sha256: string; csv_sha256: string }
+
+export type Verification =
+  | { state: 'missing' | 'invalid' | 'csv_changed' | 'video_changed' | 'failed'; message: string; item: LocalItem | null }
+  | { state: 'verifying'; progress: number; item: LocalItem }
+  | { state: 'verified'; item: LocalItem & { video: File } }
+
+/** Comprueba que los archivos locales son exactamente los del caso. */
+export function useVerification(expected: Expected | null): Verification | null {
+  const files = useLocalFiles()
+  const item = expected ? files.find(expected.video_id) : undefined
+  const [run, setRun] = useState<{ item: LocalItem; progress: number; sha: string | null; error: string | null } | null>(null)
+  const cached = item ? files.cachedHash(item) : null
+  const hash = files.hash
+  const usable = Boolean(item?.ready && expected && item.csvSha256 === expected.csv_sha256)
+
+  useEffect(() => {
+    if (!item || !usable || cached) return
+    const abort = new AbortController()
+    hash(item, (progress) => setRun({ item, progress, sha: null, error: null }), abort.signal)
+      .then((sha) => setRun({ item, progress: 1, sha, error: null }))
+      .catch((e: unknown) => { if (!abort.signal.aborted) setRun({ item, progress: 0, sha: null, error: e instanceof Error ? e.message : String(e) }) })
+    return () => abort.abort()
+  }, [item, usable, cached, hash])
+
+  if (!expected) return null
+  if (!item) return { state: 'missing', message: `Abra la carpeta que contiene ${expected.video_id}.mp4 y ${expected.video_id}.csv.`, item: null }
+  if (!item.ready) return { state: 'invalid', message: item.issues.filter((i) => i.severity === 'error').map((i) => i.message).join(' '), item }
+  if (item.csvSha256 !== expected.csv_sha256) {
+    return { state: 'csv_changed', item, message: 'El CSV de este equipo no es el que se registró para el caso. No se mezclan segmentaciones: avise a su supervisor, que puede entregarle el archivo correcto o crear una versión nueva.' }
+  }
+  const current = run?.item === item ? run : null
+  if (current?.error) return { state: 'failed', message: current.error, item }
+  const sha = cached ?? current?.sha
+  if (!sha) return { state: 'verifying', progress: current?.progress ?? 0, item }
+  if (sha !== expected.video_sha256) return { state: 'video_changed', item, message: 'El MP4 de este equipo no es el video registrado para el caso (la huella SHA-256 no coincide). Avise a su supervisor.' }
+  return { state: 'verified', item: item as LocalItem & { video: File } }
+}

@@ -1,0 +1,99 @@
+import { useMemo, useRef, useState } from 'react'
+import { getCatalog } from '../domain/tgmd3/catalog.ts'
+import type { SkillId } from '../domain/tgmd3/types.ts'
+import { DISCARD_ROLE_LABEL, type Case, type DiscardRole, type SelectionMap, type SkillSelection } from '../domain/model.ts'
+import { segmentsOf, selectionErrors } from '../domain/cases/selection.ts'
+import { formatTime, SHORT_SKILL } from './format.ts'
+import { SegmentPlayer, type PlayerHandle } from './SegmentPlayer.tsx'
+
+interface Props { value: Case; file: File; busy: boolean; error: string | null; onConfirm: (selection: SelectionMap) => void }
+
+/**
+ * Elección de los dos intentos puntuables. No sugiere cuáles elegir y no
+ * muestra puntuaciones: la decisión se basa en el protocolo, no en el resultado.
+ */
+export function SelectionEditor({ value: c, file, busy, error, onConfirm }: Props) {
+  const [selection, setSelection] = useState<SelectionMap>(c.selection)
+  const skills = getCatalog(c.catalog_version).skills
+  const errors = useMemo(() => selectionErrors(selection, c.segments), [selection, c.segments])
+  const [skillId, setSkillId] = useState<SkillId>(() => (Object.keys(errors)[0] as SkillId) ?? skills[0].id)
+  const own = segmentsOf(c.segments, skillId)
+  const [viewed, setViewed] = useState<string | null>(null)
+  const player = useRef<PlayerHandle>(null)
+  const current = selection[skillId]
+  const skill = skills.find((s) => s.id === skillId)!
+  const segment = own.find((s) => s.id === viewed) ?? own[0]
+  const update = (change: Partial<SkillSelection>) => setSelection((all) => ({ ...all, [skillId]: { ...all[skillId], ...change } }))
+  const pending = Object.keys(errors).length
+
+  /** Marca o desmarca un segmento y ordena la pareja por tiempo. */
+  const choose = (id: string, checked: boolean) => {
+    const chosen = own.filter((s) => (s.id === id ? checked : s.id === current.t1 || s.id === current.t2)).map((s) => s.id)
+    const discarded = Object.fromEntries(Object.entries(current.discarded).filter(([key]) => !chosen.includes(key)))
+    // Con un solo intento conserva su posición original si ya la tenía.
+    const [t1, t2] = chosen.length === 1 && current.t2 === chosen[0] ? [null, chosen[0]] : [chosen[0] ?? null, chosen[1] ?? null]
+    update({ status: 'administered', t1, t2, discarded })
+  }
+  const role = (id: string) => (id === current.t1 ? 'Intento 1' : id === current.t2 ? 'Intento 2' : null)
+
+  return (
+    <div className="workspace">
+      <div className="work-left">
+        {segment
+          ? <SegmentPlayer ref={player} file={file} fps={c.fps} segment={{ ...segment, label: `Repetición ${segment.repeat}${role(segment.id) ? ` · ${role(segment.id)}` : ''}` }} />
+          : <div className="player-empty">No hay segmentos de {skill.name_es.toLowerCase()} en el CSV.</div>}
+        <nav className="skills" aria-label="Habilidades">
+          {skills.map((s, i) => (
+            <button key={s.id} type="button" aria-current={s.id === skillId ? 'step' : undefined} className={errors[s.id] ? 'todo' : 'done'} onClick={() => { setSkillId(s.id); setViewed(null) }}>
+              <span>{i + 1}. {SHORT_SKILL[s.id]}</span><b>{errors[s.id] ? 'Elegir' : '✓'}</b>
+            </button>
+          ))}
+        </nav>
+      </div>
+      <section className="work-right" aria-label="Elección de intentos">
+        <header className="work-head"><h2>{skill.name_es}</h2><span>{own.length} {own.length === 1 ? 'repetición' : 'repeticiones'}</span></header>
+        <p className="hint">{skill.trial_note_es.replaceAll('trial', 'intento')}</p>
+        <p>Vea cada repetición y marque las dos que corresponden a los intentos del protocolo. Indique qué son las demás. No elija por calidad de la ejecución.</p>
+        <ul className="attempts">
+          {own.map((s) => {
+            const chosen = role(s.id)
+            const full = Boolean(current.t1 && current.t2) && !chosen
+            return (
+              <li key={s.id} className={s.id === segment?.id ? 'viewed' : ''}>
+                <button type="button" aria-pressed={s.id === segment?.id} onClick={() => { if (s.id === segment?.id) player.current?.restart(); else setViewed(s.id) }}>Ver repetición {s.repeat}</button>
+                <span className="muted">{formatTime(s.start)} – {formatTime(s.end)}<br />{(s.end - s.start).toFixed(1).replace('.', ',')} s</span>
+                {s.eligibility === 'not_eligible' ? <span className="muted">No elegible según la segmentación</span> : (
+                  <label className="check"><input type="checkbox" checked={Boolean(chosen)} disabled={full || current.status === 'not_administered'} onChange={(e) => choose(s.id, e.target.checked)} /> {chosen ?? 'Puntuar'}</label>
+                )}
+                {!chosen && current.status !== 'not_administered' && (
+                  <select aria-label={`Papel de la repetición ${s.repeat}`} value={current.discarded[s.id] ?? ''} onChange={(e) => update({ status: 'administered', discarded: { ...current.discarded, [s.id]: e.target.value as DiscardRole } })}>
+                    <option value="" disabled>No se puntúa porque…</option>
+                    {Object.entries(DISCARD_ROLE_LABEL).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
+                  </select>
+                )}
+              </li>
+            )
+          })}
+        </ul>
+        <fieldset>
+          <legend>Si falta algún intento</legend>
+          <label className="check"><input type="checkbox" checked={current.status === 'not_administered'} onChange={(e) => update(e.target.checked ? { status: 'not_administered', t1: null, t2: null, discarded: {} } : { status: 'pending' })} /> La habilidad no se administró</label>
+          {(own.length < 2 || !current.t1 || !current.t2) && current.status !== 'not_administered' && (
+            <label className="check"><input type="checkbox" checked={current.status === 'administered'} onChange={(e) => update({ status: e.target.checked ? 'administered' : 'pending' })} /> Se administró, pero falta un intento puntuable</label>
+          )}
+          <p className="hint">Lo que falte quedará sin puntaje computable; no se registra como 0.</p>
+        </fieldset>
+        <label className="field">Justificación
+          <textarea maxLength={500} value={current.note} onChange={(e) => update({ note: e.target.value })} />
+        </label>
+        {errors[skillId] && <ul className="todo-list">{errors[skillId].map((e) => <li key={e}>{e}</li>)}</ul>}
+        {error && <p role="alert">{error}</p>}
+        <div className="work-foot">
+          <span>{pending === 0 ? 'Todas las habilidades están listas.' : `Faltan ${pending} ${pending === 1 ? 'habilidad' : 'habilidades'}.`}</span>
+          {errors[skillId] === undefined && pending > 0 && <button type="button" onClick={() => { setSkillId(Object.keys(errors)[0] as SkillId); setViewed(null) }}>Siguiente pendiente</button>}
+          <button type="button" className="primary" disabled={pending > 0 || busy} onClick={() => onConfirm(selection)}>Confirmar intentos</button>
+        </div>
+      </section>
+    </div>
+  )
+}
