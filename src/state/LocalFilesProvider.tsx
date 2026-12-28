@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react'
 import { fingerprint } from '../media/fingerprint.ts'
 import { pickDirectory } from '../media/folder.ts'
-import { buildInventory, type LocalItem } from '../media/inventory.ts'
+import { buildInventory, sha256Hex, type LocalItem } from '../media/inventory.ts'
 import { LocalFilesContext, type LocalFilesApi } from './localFiles.ts'
 
 export function LocalFilesProvider({ children }: { children: ReactNode }) {
@@ -42,14 +42,24 @@ export function LocalFilesProvider({ children }: { children: ReactNode }) {
     return sha
   }, [])
 
+  const recheck = useCallback<LocalFilesApi['recheck']>(async (item) => {
+    try {
+      const [bytes] = await Promise.all([item.csv!.arrayBuffer(), item.video!.slice(0, 1024).arrayBuffer(), item.video!.slice(-1024).arrayBuffer()])
+      if ((await sha256Hex(bytes)) === item.csvSha256) return true
+    } catch { /* NotReadableError: cambió o ya no está */ }
+    if (item.video) hashes.current.delete(item.video)
+    setItems((all) => all.map((i) => (i !== item ? i : { ...i, ready: false, issues: [{ code: 'file_changed', severity: 'error', message: 'El archivo cambió o dejó de estar disponible después de abrirlo. Vuelva a abrir la carpeta.' }, ...i.issues] })))
+    return false
+  }, [])
+
   const api = useMemo<LocalFilesApi>(() => {
     const byId = new Map(items.map((i) => [i.id, i]))
     return {
-      items, loading, error, load, pick, hash,
+      items, loading, error, load, pick, hash, recheck,
       find: (id) => byId.get(id),
       cachedHash: (item) => (item.video && hashes.current.get(item.video)) ?? null,
     }
-  }, [items, loading, error, load, pick, hash])
+  }, [items, loading, error, load, pick, hash, recheck])
 
   return <LocalFilesContext value={api}>{children}</LocalFilesContext>
 }

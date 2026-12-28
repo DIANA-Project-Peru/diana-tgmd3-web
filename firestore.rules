@@ -4,6 +4,7 @@ service cloud.firestore {
     function uid() { return request.auth.uid; }
     function userPath(id) { return /databases/$(database)/documents/users/$(id); }
     function casePath(id) { return /databases/$(database)/documents/cases/$(id); }
+    function rosterPath(id) { return /databases/$(database)/documents/rosters/$(id); }
     function assignmentPath(c, u) {
       return /databases/$(database)/documents/assignments/$(c + '__' + u);
     }
@@ -29,8 +30,10 @@ service cloud.firestore {
       return after().updated_at == request.time && after().diff(before()).affectedKeys().hasOnly(fields);
     }
     function audited(kind, target) {
-      let event = getAfter(/databases/$(database)/documents/audit_events/$(after().audit_ref)).data;
-      return after().audit_ref is string && event.at == request.time && event.actor_uid == uid()
+      let path = /databases/$(database)/documents/audit_events/$(after().audit_ref);
+      let event = getAfter(path).data;
+      return after().audit_ref is string && after().audit_ref.matches('^[^/]+$')
+        && !exists(path) && event.at == request.time && event.actor_uid == uid()
         && event.type == kind && event.target == target;
     }
     function validId(id) {
@@ -66,7 +69,7 @@ service cloud.firestore {
         return validMode(d.selection_mode) && d.name is string && d.project is string
           && d.status in ['active','closed'];
       }
-      allow read: if active();
+      allow read: if active() && oversight();
       allow create: if active() && management()
         && created(['campaign_id','project','name','selection_mode','catalog_version','status','created_by','created_at','updated_at'])
         && validId(id) && after().campaign_id == id && after().created_by == uid()
@@ -105,6 +108,23 @@ service cloud.firestore {
         return get(path).data.status == 'active' && getAfter(path).data.status == 'superseded'
           && getAfter(path).data.superseded_by == id;
       }
+      function aspect(value, source) {
+        return value in ['right','left','not_established','unknown']
+          && source in ['original_record','documented_observation','unknown']
+          && (value == 'unknown') == (source == 'unknown');
+      }
+      function laterality(l) {
+        return l is map && l.keys().hasOnly(['hand','hand_source','foot','foot_source',
+            'direction','direction_source','note','recorded_by'])
+          && aspect(l.hand,l.hand_source) && aspect(l.foot,l.foot_source)
+          && aspect(l.direction,l.direction_source)
+          && l.note is string && l.note.size() <= 500 && nullableString(l.recorded_by);
+      }
+      function record(d) {
+        return !before().started && changes(['laterality','updated_at','audit_ref'])
+          && laterality(d.laterality) && d.laterality.recorded_by == uid()
+          && audited('laterality_recorded','cases/' + id);
+      }
       function newCase(d) {
         let campaign = getAfter(/databases/$(database)/documents/campaigns/$(d.campaign_id)).data;
         return campaign.status == 'active' && d.catalog_version == campaign.catalog_version
@@ -114,8 +134,9 @@ service cloud.firestore {
           && d.video_size is number && (d.fps == null || d.fps is number) && d.segments is list
           && d.segmentation_contract is string && d.segmentation_revision is string
           && d.created_by == uid() && d.status == 'active' && d.started == false && d.superseded_by == null
-          && nullableString(d.audit_ref) && nullableString(d.selection_delegate) && nullableString(d.selected_by)
+          && d.audit_ref == null && nullableString(d.selection_delegate) && nullableString(d.selected_by)
           && d.selection_state in ['pending','confirmed'] && d.selection_source in [null,'auto','supervisor','rater']
+          && laterality(d.laterality) && !exists(rosterPath(id)) && existsAfter(rosterPath(id))
           && selection(d) && (d.version == 1 || previousVersion(d));
       }
       function confirm(d) {
@@ -139,17 +160,48 @@ service cloud.firestore {
           && !exists(casePath(next)) && existsAfter(casePath(next))
           && audited('case_superseded', 'cases/' + id);
       }
-      allow read: if active() && (oversight() || (role() == 'rater' && exists(assignmentPath(id, uid()))));
+      // Checking existence alone lets a UID suffix probe a fabricated case path.
+      function assigned() {
+        let a = get(assignmentPath(id,uid())).data;
+        return a.case_id == id && a.rater_uid == uid();
+      }
+      allow read: if active() && (oversight() || (role() == 'rater' && assigned()));
       allow create: if active() && management()
         && created(['case_id','campaign_id','video_id','version','status','superseded_by','video_sha256',
           'video_size','csv_sha256','segmentation_contract','segmentation_revision','fps','segments',
           'catalog_version','selection','selection_state','selection_source','selected_by','selection_delegate',
-          'required_slots','started','created_by','created_at','updated_at','audit_ref'])
+          'required_slots','laterality','started','created_by','created_at','updated_at','audit_ref'])
         && newCase(after());
       allow update: if active() && before().status == 'active' && (
         (management() && ((!before().started && changes(['selection_delegate','updated_at'])
-          && nullableString(after().selection_delegate)) || supersede(after())))
+          && nullableString(after().selection_delegate)) || record(after()) || supersede(after())))
         || confirm(after()) || (role() == 'rater' && start()));
+      allow delete: if false;
+    }
+
+    function consistent(raters, a) {
+      return a.status == 'withdrawn' ? !(a.rater_uid in raters)
+        : raters[a.rater_uid] == a.revision;
+    }
+
+    match /rosters/{id} {
+      function shape(d) {
+        return d.raters is map && d.raters.size() <= 20 && d.changed is string;
+      }
+      function oneChange(d) {
+        let keys = d.raters.diff(before().raters).affectedKeys();
+        let a = getAfter(assignmentPath(id,d.changed)).data;
+        return keys.size() == 1 && keys.hasOnly([d.changed])
+          && a.case_id == id && a.rater_uid == d.changed && consistent(d.raters,a);
+      }
+      allow read: if active() && oversight();
+      allow create: if active() && management()
+        && created(['case_id','campaign_id','raters','changed','created_at','updated_at'])
+        && shape(after()) && after().case_id == id && !exists(casePath(id))
+        && getAfter(casePath(id)).data.campaign_id == after().campaign_id
+        && after().raters.values().hasOnly([1]);
+      allow update: if active() && management() && shape(after())
+        && changes(['raters','changed','updated_at']) && oneChange(after());
       allow delete: if false;
     }
 
@@ -166,7 +218,8 @@ service cloud.firestore {
           && c.status == 'active' && sameMaterial(d,c) && d.required == c.required_slots.size()
           && rater.status == 'active' && rater.role == 'rater' && rater.code == d.rater_code
           && d.created_by == uid() && d.status == 'assigned' && d.revision is int && d.revision == 1
-          && d.decided == 0 && d.reopen_reason is string && nullableString(d.audit_ref);
+          && consistent(getAfter(rosterPath(d.case_id)).data.raters,d)
+          && d.decided == 0 && d.reopen_reason is string && d.audit_ref == null;
       }
       function adjust(a, d) {
         let c = getAfter(casePath(a.case_id)).data;
@@ -204,7 +257,8 @@ service cloud.firestore {
           'created_at','updated_at','audit_ref']) && counts(after()) && assign(after());
       allow update: if active() && counts(after()) && (
         (role() == 'rater' && before().rater_uid == uid() && progress(before(),after()))
-        || (management() && manage(before(),after())) || adjust(before(),after()));
+        || (management() && manage(before(),after())
+          && consistent(getAfter(rosterPath(before().case_id)).data.raters,after())) || adjust(before(),after()));
       allow delete: if false;
     }
 
@@ -213,6 +267,9 @@ service cloud.firestore {
         && metadata.keys().hasOnly(slots) && decisions.values().hasOnly([
           '1','0','NO:out_of_frame','NO:occluded','NO:video_quality','NO:segment_truncated','NO:other'
         ]);
+    }
+    function version(d) {
+      return d.application_version is string && d.application_version.size() <= 40;
     }
     function nextWrite(d) {
       return before().status == 'draft' && d.seq is int && d.seq == before().seq + 1;
@@ -240,13 +297,15 @@ service cloud.firestore {
         let a = get(path).data;
         let c = getAfter(casePath(d.case_id)).data;
         return d.rater_uid == uid() && id == evaluationId(d.case_id,uid(),d.revision) && d.evaluation_id == id
+          && a.case_id == d.case_id && a.rater_uid == uid() && c.case_id == d.case_id
           && a.status in ['assigned','reopened'] && d.revision is int && a.revision == d.revision
           && getAfter(path).data.status == 'in_progress' && getAfter(path).data.revision == d.revision
           && c.status == 'active' && c.started == true && c.selection_state == 'confirmed'
           && sameMaterial(d,c) && d.segmentation_revision == c.segmentation_revision
           && d.catalog_version == c.catalog_version && d.rater_code == a.rater_code
           && d.guidance_version is string && d.scoring_version is string && d.notes is map
-          && d.status == 'draft' && d.seq is int && d.seq == 0 && nullableString(d.audit_ref)
+          && d.status == 'draft' && d.seq is int && d.seq == 0 && d.audit_ref == null
+          && d.active_sec == 0 && version(d)
           && scores(d.decisions,d.evidence,c.required_slots) && initial(d);
       }
       function writeEvaluation(d) {
@@ -254,9 +313,10 @@ service cloud.firestore {
         let a = get(path).data;
         let c = getAfter(casePath(before().case_id)).data;
         return a.status == 'in_progress' && a.revision == before().revision && c.status == 'active'
-          && ((changes(['decisions','evidence','notes','seq','updated_at']) && d.notes is map
+          && d.active_sec is number && d.active_sec >= before().active_sec
+          && ((changes(['decisions','evidence','notes','active_sec','seq','updated_at']) && d.notes is map
               && scores(d.decisions,d.evidence,c.required_slots))
-            || (changes(['status','submitted_at','updated_at','seq','audit_ref']) && d.status == 'submitted'
+            || (changes(['status','submitted_at','active_sec','updated_at','seq','audit_ref']) && d.status == 'submitted'
               && d.submitted_at == request.time && d.decisions.keys().hasAll(c.required_slots)
               && getAfter(path).data.status == 'submitted' && audited('evaluation_submitted','evaluations/' + id)));
       }
@@ -265,48 +325,65 @@ service cloud.firestore {
       allow create: if active() && role() == 'rater'
         && created(['evaluation_id','case_id','campaign_id','video_id','rater_uid','rater_code','revision',
           'video_sha256','csv_sha256','segmentation_revision','catalog_version','guidance_version','scoring_version',
-          'decisions','evidence','notes','status','seq','created_at','updated_at','audit_ref']) && begin(after());
+          'decisions','evidence','notes','active_sec','application_version','status','seq','created_at','updated_at','audit_ref']) && begin(after());
       allow update: if active() && role() == 'rater' && before().rater_uid == uid()
         && nextWrite(after()) && writeEvaluation(after());
       allow delete: if false;
     }
 
     match /adjudications/{id} {
-      function current(eid, cid) {
+      // One roster read replaces up to three assignment reads. Compare decisions
+      // on the same source reads only when claiming no material was required.
+      function current(eid, cid, raters, agreement) {
         let e = getAfter(evaluationPath(eid)).data;
-        let a = getAfter(assignmentPath(cid,e.rater_uid)).data;
-        return e.case_id == cid && e.status == 'submitted' && a.status == 'submitted'
-          && a.revision == e.revision;
+        return e.case_id == cid && e.status == 'submitted'
+          && eid == evaluationId(cid,e.rater_uid,e.revision)
+          && raters[e.rater_uid] == e.revision
+          && (agreement == null || agreement == e.decisions);
       }
-      // Three sources cost six reads. Profile, conflict, case and audit use four more.
-      function sources(ids,cid) {
-        return ids is list && ids.size() in [2,3] && ids.toSet().size() == ids.size()
-          && current(ids[0],cid) && current(ids[1],cid) && (ids.size() == 2 || current(ids[2],cid));
+      function sources(d) {
+        let ids = d.based_on;
+        let raters = getAfter(rosterPath(d.case_id)).data.raters;
+        let agreement = d.status == 'final' && d.material.state == 'not_required' ? d.final_decisions : null;
+        return ids is list && ids.size() in [2,3] && raters.size() == ids.size()
+          && ids[0] < ids[1] && (ids.size() == 2 || ids[1] < ids[2])
+          && current(ids[0],d.case_id,raters,agreement)
+          && current(ids[1],d.case_id,raters,agreement)
+          && (ids.size() == 2 || current(ids[2],d.case_id,raters,agreement));
+      }
+      function material(m,c) {
+        return m is map && m.keys().hasOnly(['state','video_sha256','csv_sha256'])
+          && m.state in ['verified','not_required']
+          && m.video_sha256 == c.video_sha256 && m.csv_sha256 == c.csv_sha256;
       }
       function independent(d) {
         return d.adjudicator_uid == uid() && !exists(assignmentPath(d.case_id,uid()));
       }
+      function canonical(d) {
+        return id == d.adjudication_id
+          && id == d.case_id + '__adj_' + hashing.sha256(d.based_on.join('|')).toHexString().lower();
+      }
       function adjudicate(d) {
         let c = getAfter(casePath(d.case_id)).data;
-        return id == d.adjudication_id && id.matches('^' + d.case_id + '__adj.*')
+        return canonical(d) && d.material == null && version(d)
           && d.campaign_id == c.campaign_id && d.video_id == c.video_id && d.catalog_version == c.catalog_version
           && d.adjudicator_code == get(userPath(uid())).data.code && d.scoring_version is string
-          && c.status == 'active' && d.status == 'draft' && d.seq is int && d.seq == 0 && nullableString(d.audit_ref)
-          && scores(d.final_decisions,d.justifications,c.required_slots) && sources(d.based_on,d.case_id);
+          && c.status == 'active' && d.status == 'draft' && d.seq is int && d.seq == 0 && d.audit_ref == null
+          && scores(d.final_decisions,d.justifications,c.required_slots) && sources(d);
       }
       function revise(d) {
         let c = getAfter(casePath(before().case_id)).data;
-        return c.status == 'active' && (
+        return c.status == 'active' && canonical(d) && sources(d) && (
           (changes(['final_decisions','justifications','seq','updated_at'])
             && scores(d.final_decisions,d.justifications,c.required_slots))
-          || (changes(['status','finalized_at','updated_at','seq','audit_ref']) && d.status == 'final'
+          || (changes(['status','finalized_at','material','updated_at','seq','audit_ref']) && d.status == 'final'
             && d.finalized_at == request.time && d.final_decisions.keys().hasAll(c.required_slots)
-            && sources(d.based_on,d.case_id) && audited('adjudication_final','adjudications/' + id)));
+            && material(d.material,c) && audited('adjudication_final','adjudications/' + id)));
       }
       allow read: if active() && oversight();
       allow create: if active() && role() == 'adjudicator'
         && created(['adjudication_id','case_id','campaign_id','video_id','based_on','adjudicator_uid',
-          'adjudicator_code','catalog_version','scoring_version','final_decisions','justifications',
+          'adjudicator_code','catalog_version','scoring_version','final_decisions','justifications','material','application_version',
           'status','seq','created_at','updated_at','audit_ref']) && independent(after()) && adjudicate(after());
       allow update: if active() && role() == 'adjudicator' && independent(before())
         && nextWrite(after()) && revise(after());
@@ -314,12 +391,18 @@ service cloud.firestore {
     }
 
     match /audit_events/{id} {
+      function linked(target) {
+        let parts = target.split('/');
+        let path = /databases/$(database)/documents/$(parts[0])/$(parts[1]);
+        return getAfter(path).data.audit_ref == id && (!exists(path) || get(path).data.audit_ref != id);
+      }
       allow read: if active() && management();
       allow create: if active() && exact(['type','target','campaign_id','actor_uid','actor_role','at','detail'])
         && after().actor_uid == uid() && after().actor_role == role() && after().at == request.time
-        && after().type in ['user_created','user_updated','selection_confirmed','case_superseded',
+        && after().type in ['user_created','user_updated','selection_confirmed','laterality_recorded','case_superseded',
           'assignment_reopened','assignment_withdrawn','evaluation_submitted','adjudication_final']
-        && after().target is string && nullableString(after().campaign_id)
+        && after().target is string && after().target.matches('^(users|cases|assignments|evaluations|adjudications)/[^/]+$')
+        && linked(after().target) && nullableString(after().campaign_id)
         && after().detail is string && after().detail.size() <= 1000;
       allow update: if false;
       allow delete: if false;

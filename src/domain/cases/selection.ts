@@ -24,6 +24,9 @@ export function initialSelection(segments: readonly CaseSegment[], catalogVersio
 export const pendingSkills = (selection: SelectionMap): SkillId[] =>
   (Object.keys(selection) as SkillId[]).filter((id) => selection[id].status === 'pending')
 
+/** Habilidades cuya pareja no es automática, estén o no resueltas. */
+export const decisionsNeeded = (segments: readonly CaseSegment[], catalogVersion?: string): SkillId[] => pendingSkills(initialSelection(segments, catalogVersion))
+
 /** Problemas que impiden confirmar la selección de una habilidad. */
 export function skillSelectionErrors(value: SkillSelection, own: readonly CaseSegment[]): string[] {
   const errors: string[] = []

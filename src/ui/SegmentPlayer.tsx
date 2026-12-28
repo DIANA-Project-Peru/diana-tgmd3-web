@@ -2,7 +2,7 @@ import { useCallback, useEffect, useImperativeHandle, useRef, useState, type Poi
 import { formatTime } from './format.ts'
 
 export const SPEEDS = [0.1, 0.25, 0.5, 0.75, 1, 1.25, 1.5] as const
-const MARGINS = [0, 0.5, 1, 2] as const
+const MARGINS = [0, 0.25, 0.5, 1] as const
 const ZOOMS = [1, 1.5, 2, 3] as const
 
 export interface PlayerHandle {
@@ -24,6 +24,8 @@ interface Props {
   fps: number | null
   segment: PlayerSegment
   onDuration?: (seconds: number) => void
+  /** El archivo dejó de poder leerse o decodificarse. */
+  onFailure?: () => void
   ref?: Ref<PlayerHandle>
 }
 
@@ -32,7 +34,7 @@ interface Props {
  * local (blob:) y se libera al cambiar de video. El paso por fotograma es
  * aproximado: HTMLVideoElement no garantiza precisión exacta.
  */
-export function SegmentPlayer({ file, fps, segment, onDuration, ref }: Props) {
+export function SegmentPlayer({ file, fps, segment, onDuration, onFailure, ref }: Props) {
   const video = useRef<HTMLVideoElement>(null)
   const frame = useRef<HTMLDivElement>(null)
   /** Inicio del último fotograma presentado, o del pedido si el salto está en curso. */
@@ -40,6 +42,7 @@ export function SegmentPlayer({ file, fps, segment, onDuration, ref }: Props) {
   const started = useRef(false)
   const [duration, setDuration] = useState<number | null>(null)
   const [failed, setFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
   const [playing, setPlaying] = useState(false)
   const [loop, setLoop] = useState(true)
   const [speed, setSpeed] = useState(1)
@@ -56,13 +59,14 @@ export function SegmentPlayer({ file, fps, segment, onDuration, ref }: Props) {
     const element = video.current!
     const url = URL.createObjectURL(file)
     element.src = url
+    if (attempt > 0) element.load()
     return () => {
       element.pause()
       element.removeAttribute('src')
       element.load()
       URL.revokeObjectURL(url)
     }
-  }, [file])
+  }, [file, attempt])
 
   const seek = useCallback((time: number) => {
     const element = video.current
@@ -185,9 +189,14 @@ export function SegmentPlayer({ file, fps, segment, onDuration, ref }: Props) {
           ref={video} playsInline muted={muted} preload="auto" disablePictureInPicture data-testid="video"
           style={{ transform: `translate(${pan.x * 100}%, ${pan.y * 100}%) scale(${zoom})` }}
           onLoadedMetadata={(e) => { setFailed(false); setDuration(e.currentTarget.duration); onDuration?.(e.currentTarget.duration) }}
-          onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onError={() => { if (video.current?.getAttribute('src')) setFailed(true) }}
+          onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onError={() => { if (video.current?.getAttribute('src')) { setFailed(true); onFailure?.() } }}
         />
-        {failed && <p className="player-error" role="alert">El navegador no puede decodificar este MP4. Los videos usan AV1: abra la aplicación en Chrome o Edge actualizados.</p>}
+        {failed && (
+          <div className="player-error" role="alert" onPointerDown={(e) => e.stopPropagation()}>
+            <p>No se puede reproducir este MP4. Si el archivo cambió o se desconectó el disco, vuelva a abrir la carpeta. Los videos usan AV1: use Chrome o Edge actualizados.</p>
+            <button type="button" onClick={() => { setFailed(false); setDuration(null); started.current = false; setAttempt((n) => n + 1) }}>Reintentar</button>
+          </div>
+        )}
         <span className="player-tag">{segment.label}</span>
       </div>
       <div className="player-bar">

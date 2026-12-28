@@ -2,17 +2,17 @@ import { useMemo, useRef, useState } from 'react'
 import { getCatalog } from '../domain/tgmd3/catalog.ts'
 import type { SkillId } from '../domain/tgmd3/types.ts'
 import { DISCARD_ROLE_LABEL, type Case, type DiscardRole, type SelectionMap, type SkillSelection } from '../domain/model.ts'
-import { segmentsOf, selectionErrors } from '../domain/cases/selection.ts'
+import { decisionsNeeded, segmentsOf, selectionErrors } from '../domain/cases/selection.ts'
 import { formatTime, SHORT_SKILL } from './format.ts'
 import { SegmentPlayer, type PlayerHandle } from './SegmentPlayer.tsx'
 
-interface Props { value: Case; file: File; busy: boolean; error: string | null; onConfirm: (selection: SelectionMap) => void }
+interface Props { value: Case; file: File; busy: boolean; error: string | null; onConfirm: (selection: SelectionMap) => void; confirmLabel?: string }
 
 /**
  * Elección de los dos intentos puntuables. No sugiere cuáles elegir y no
  * muestra puntuaciones: la decisión se basa en el protocolo, no en el resultado.
  */
-export function SelectionEditor({ value: c, file, busy, error, onConfirm }: Props) {
+export function SelectionEditor({ value: c, file, busy, error, onConfirm, confirmLabel = 'Confirmar intentos' }: Props) {
   const [selection, setSelection] = useState<SelectionMap>(c.selection)
   const skills = getCatalog(c.catalog_version).skills
   const errors = useMemo(() => selectionErrors(selection, c.segments), [selection, c.segments])
@@ -25,6 +25,8 @@ export function SelectionEditor({ value: c, file, busy, error, onConfirm }: Prop
   const segment = own.find((s) => s.id === viewed) ?? own[0]
   const update = (change: Partial<SkillSelection>) => setSelection((all) => ({ ...all, [skillId]: { ...all[skillId], ...change } }))
   const pending = Object.keys(errors).length
+  const needed = useMemo(() => new Set(decisionsNeeded(c.segments, c.catalog_version)), [c])
+  const [everything, setEverything] = useState(needed.size === 0)
 
   /** Marca o desmarca un segmento y ordena la pareja por tiempo. */
   const choose = (id: string, checked: boolean) => {
@@ -43,12 +45,13 @@ export function SelectionEditor({ value: c, file, busy, error, onConfirm }: Prop
           ? <SegmentPlayer ref={player} file={file} fps={c.fps} segment={{ ...segment, label: `Repetición ${segment.repeat}${role(segment.id) ? ` · ${role(segment.id)}` : ''}` }} />
           : <div className="player-empty">No hay segmentos de {skill.name_es.toLowerCase()} en el CSV.</div>}
         <nav className="skills" aria-label="Habilidades">
-          {skills.map((s, i) => (
+          {skills.map((s, i) => (everything || needed.has(s.id)) && (
             <button key={s.id} type="button" aria-current={s.id === skillId ? 'step' : undefined} className={errors[s.id] ? 'todo' : 'done'} onClick={() => { setSkillId(s.id); setViewed(null) }}>
               <span>{i + 1}. {SHORT_SKILL[s.id]}</span><b>{errors[s.id] ? 'Elegir' : '✓'}</b>
             </button>
           ))}
         </nav>
+        <label className="check"><input type="checkbox" checked={everything} onChange={(e) => setEverything(e.target.checked)} /> Mostrar también las habilidades con dos intentos automáticos</label>
       </div>
       <section className="work-right" aria-label="Elección de intentos">
         <header className="work-head"><h2>{skill.name_es}</h2><span>{own.length} {own.length === 1 ? 'repetición' : 'repeticiones'}</span></header>
@@ -91,7 +94,7 @@ export function SelectionEditor({ value: c, file, busy, error, onConfirm }: Prop
         <div className="work-foot">
           <span>{pending === 0 ? 'Todas las habilidades están listas.' : `Faltan ${pending} ${pending === 1 ? 'habilidad' : 'habilidades'}.`}</span>
           {errors[skillId] === undefined && pending > 0 && <button type="button" onClick={() => { setSkillId(Object.keys(errors)[0] as SkillId); setViewed(null) }}>Siguiente pendiente</button>}
-          <button type="button" className="primary" disabled={pending > 0 || busy} onClick={() => onConfirm(selection)}>Confirmar intentos</button>
+          <button type="button" className="primary" disabled={pending > 0 || busy} onClick={() => onConfirm(selection)}>{confirmLabel}</button>
         </div>
       </section>
     </div>

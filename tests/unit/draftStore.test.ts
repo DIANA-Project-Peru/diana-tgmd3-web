@@ -128,3 +128,63 @@ test('borrar una decisión y volver al valor original', async () => {
   s.set(D('a', null)); await vi.advanceTimersByTimeAsync(700)
   expect(server.draft.decisions).toEqual({})
 })
+
+const broken = (when: 'always' | 'write'): ReturnType<typeof memory> => {
+  const base = memory()
+  const fail = () => { throw new DOMException('cuota', 'QuotaExceededError') }
+  return when === 'always' ? { ...base, getItem: fail, setItem: fail, removeItem: fail } : { ...base, setItem: fail }
+}
+
+test.each(['always', 'write'] as const)('almacenamiento inutilizable (%s): lo dice y nunca anuncia protección', async (when) => {
+  const server = new FakeServer(); server.fail = new Network('x'); const s = make(server, broken(when), false)
+  expect(s.getSnapshot()).toMatchObject({ recoverable: false, status: 'saved' })
+  s.set(D('a', '1'))
+  expect(s.getSnapshot().status).toBe('unprotected')
+  await vi.advanceTimersByTimeAsync(700)
+  expect(s.getSnapshot()).toMatchObject({ status: 'unprotected', pendingCount: 1, draft: { decisions: { a: '1' } } })
+  server.fail = null; await vi.advanceTimersByTimeAsync(5000)
+  expect(s.getSnapshot()).toMatchObject({ status: 'saved', recoverable: false })
+  expect(server.draft.decisions).toEqual({ a: '1' })
+})
+
+test('la cuota se agota a mitad: descarta la copia vieja y se recupera al liberarse', async () => {
+  const server = new FakeServer(); server.fail = new Network('x'); const storage = memory(); let full = false
+  const s = make(server, { ...storage, setItem: (k: string, v: string) => { if (full) throw new Error('llena'); storage.setItem(k, v) } })
+  s.set(D('a', '1')); expect(storage.m.size).toBe(1)
+  full = true; s.set(D('b', '1'))
+  expect(s.getSnapshot().recoverable).toBe(false)
+  expect(storage.m.size).toBe(0)
+  full = false; s.set(D('c', '1'))
+  expect(s.getSnapshot()).toMatchObject({ recoverable: true })
+  expect(JSON.parse(storage.m.get('k')!)).toHaveLength(3)
+})
+
+test('respaldo manual: se restaura en la misma evaluación y no en otra', async () => {
+  const server = new FakeServer(); server.fail = new Network('x'); const s = make(server, broken('always'))
+  s.set(D('a', '1')); const file = s.backup()
+  server.fail = null
+  const again = make(server)
+  expect(again.restore(file)).toBe(1)
+  await vi.advanceTimersByTimeAsync(0)
+  expect(server.draft.decisions).toEqual({ a: '1' })
+  const other = new DraftStore({ initial: empty(), transport: server, storage: memory(), storageKey: 'otra' })
+  expect(() => other.restore(file)).toThrow(/otra evaluación/)
+  expect(() => other.restore('{}')).toThrow(/válido/)
+})
+
+test('un respaldo antiguo no pisa un valor más nuevo del servidor', async () => {
+  const server = new FakeServer(); server.fail = new Network('x'); const s = make(server); s.set(D('a', '1')); const file = s.backup(); s.close()
+  server.fail = null; server.draft = applyPatch(server.draft, D('a', '0'))
+  const again = make(server); again.restore(file); await vi.advanceTimersByTimeAsync(0)
+  expect(again.getSnapshot().status).toBe('conflict')
+  expect(server.draft.decisions).toEqual({ a: '0' })
+})
+
+test('respuestas muy rápidas: cien cambios, pocas escrituras, ninguna pérdida', async () => {
+  const server = new FakeServer(); const s = make(server)
+  for (let i = 0; i < 100; i += 1) { s.set(D(`k${i}`, i % 2 ? '1' : '0')); await vi.advanceTimersByTimeAsync(50) }
+  await vi.advanceTimersByTimeAsync(2000)
+  expect(Object.keys(server.draft.decisions)).toHaveLength(100)
+  expect(s.getSnapshot().status).toBe('saved')
+  expect(server.writes.length).toBeLessThan(10)
+})

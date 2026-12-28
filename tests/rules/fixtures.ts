@@ -1,6 +1,6 @@
 import { serverTimestamp } from 'firebase/firestore'
 import {
-  assignmentIdFor, caseIdFor, evaluationIdFor, type Role, type SkillSelection,
+  adjudicationIdFor, UNKNOWN_LATERALITY, type Roster, assignmentIdFor, caseIdFor, evaluationIdFor, type Role, type SkillSelection,
   type Case, type Assignment, type Evaluation, type Campaign, type UserProfile, type Adjudication,
 } from '../../src/domain/model.ts'
 import { CATALOG_VERSION, SKILL_IDS, slotKeysFor } from '../../src/domain/tgmd3/catalog.ts'
@@ -28,7 +28,15 @@ export const cp = 'cases/' + cid
 export const ap = (uid = 'alice') => 'assignments/' + assignmentIdFor(cid, uid)
 export const eid = (uid = 'alice', rev = 1) => evaluationIdFor(cid, uid, rev)
 export const ep = (uid = 'alice', rev = 1) => 'evaluations/' + eid(uid, rev)
-export const jp = 'adjudications/' + cid + '__adj2'
+export const rp = 'rosters/' + cid
+export function roster(...uids: string[]): Roster {
+  return {
+    case_id: cid, campaign_id: 'C005', changed: uids.at(-1) ?? '',
+    raters: Object.fromEntries(uids.map(u => [u, 1])), ...times,
+  }
+}
+const aid = adjudicationIdFor(cid, [eid(), eid('bob')])
+export const jp = 'adjudications/' + aid
 const material = {
   campaign_id: campaign.campaign_id, video_id: 'clip', video_sha256: 'a'.repeat(64), csv_sha256: 'b'.repeat(64),
 }
@@ -47,7 +55,7 @@ export function specimen(version = 1): Case {
       proposal_id: skill, eligibility: 'eligible' as const, reason: '',
     }))),
     catalog_version: CATALOG_VERSION, selection, selection_state: 'confirmed', selection_source: 'auto',
-    selected_by: null, selection_delegate: 'alice', required_slots: slots, started: false,
+    selected_by: null, selection_delegate: 'alice', required_slots: slots, started: false, laterality: UNKNOWN_LATERALITY,
     created_by: 'lead', audit_ref: null, ...times
   }
 }
@@ -65,13 +73,13 @@ export function evaluation(uid = 'alice', revision = 1): Evaluation {
     ...material, evaluation_id: eid(uid, revision), case_id: cid, rater_uid: uid,
     rater_code: uid.toUpperCase(), revision, segmentation_revision: 's1', catalog_version: CATALOG_VERSION,
     guidance_version: '1', scoring_version: '1', decisions: {}, evidence: {}, notes: {},
-    status: 'draft', seq: 0, audit_ref: null, ...times
+    active_sec: 0, application_version: '2', status: 'draft', seq: 0, audit_ref: null, ...times
   }
 }
 
 export const adjudication: Adjudication = {
-  adjudication_id: cid + '__adj2', case_id: cid, campaign_id: 'C005', video_id: 'clip',
+  adjudication_id: aid, case_id: cid, campaign_id: 'C005', video_id: 'clip',
   based_on: [eid(), eid('bob')], adjudicator_uid: 'judge', adjudicator_code: 'JUDGE',
   catalog_version: CATALOG_VERSION, scoring_version: '1', final_decisions: {}, justifications: {},
-  status: 'draft', seq: 0, audit_ref: null, ...times,
+  material: null, application_version: '2', status: 'draft', seq: 0, audit_ref: null, ...times,
 }

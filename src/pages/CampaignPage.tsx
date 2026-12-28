@@ -11,20 +11,21 @@ import { Async } from '../ui/Async.tsx'
 import { formatDate } from '../ui/format.ts'
 import { AssignmentsTab } from './campaign/AssignmentsTab.tsx'
 import { CasesTab } from './campaign/CasesTab.tsx'
+import { PreparationTab } from './campaign/PreparationTab.tsx'
 import { ProgressStrip } from './campaign/ProgressStrip.tsx'
 import { ResultsTab } from './campaign/ResultsTab.tsx'
 import { AdjudicationTab } from './campaign/AdjudicationTab.tsx'
 
 export interface CampaignData { campaign: Campaign; cases: Case[]; assignments: Assignment[] }
 
-const TABS = { casos: 'Participantes', asignaciones: 'Asignaciones', adjudicacion: 'Adjudicación', resultados: 'Resultados', registro: 'Registro' } as const
+const TABS = { casos: 'Participantes', preparacion: 'Preparación', asignaciones: 'Asignaciones', adjudicacion: 'Adjudicación', resultados: 'Resultados', registro: 'Registro' } as const
 type Tab = keyof typeof TABS
 
 export function CampaignPage() {
   const { id = '' } = useParams()
   const { role } = useProfile()
   const [params, setParams] = useSearchParams()
-  const available: Tab[] = role === 'adjudicator' ? ['adjudicacion'] : ['casos', 'asignaciones', 'adjudicacion', 'resultados', 'registro']
+  const available: Tab[] = role === 'adjudicator' ? ['adjudicacion'] : ['casos', 'preparacion', 'asignaciones', 'adjudicacion', 'resultados', 'registro']
   const requested = params.get('ver') as Tab
   const tab = available.includes(requested) ? requested : available[0]
   const action = useAction()
@@ -52,6 +53,7 @@ export function CampaignPage() {
           {available.length > 1 && <div className="tabs" role="group" aria-label="Secciones">{available.map((t) => <button key={t} type="button" aria-pressed={t === tab} onClick={() => { setNotice(''); setParams({ ver: t }) }}>{TABS[t]}</button>)}</div>}
           {notice && <p className="notice" role="status">{notice}</p>}
           {tab === 'casos' && <CasesTab data={data} reload={state.reload} notify={setNotice} />}
+          {tab === 'preparacion' && <PreparationTab data={data} reload={state.reload} />}
           {tab === 'asignaciones' && <AssignmentsTab data={data} reload={state.reload} />}
           {tab === 'adjudicacion' && <AdjudicationTab data={data} />}
           {tab === 'resultados' && <ResultsTab data={data} />}
@@ -63,7 +65,7 @@ export function CampaignPage() {
 }
 
 const AUDIT_LABEL: Record<string, string> = {
-  selection_confirmed: 'Intentos confirmados', case_superseded: 'Caso sustituido', assignment_reopened: 'Evaluación reabierta',
+  selection_confirmed: 'Intentos confirmados', laterality_recorded: 'Lateralidad registrada', case_superseded: 'Caso sustituido', assignment_reopened: 'Evaluación reabierta',
   assignment_withdrawn: 'Asignación retirada', evaluation_submitted: 'Evaluación enviada', adjudication_final: 'Adjudicación cerrada',
 }
 

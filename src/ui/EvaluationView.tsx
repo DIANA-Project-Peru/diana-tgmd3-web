@@ -1,17 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { getCatalog, slotKey, type CatalogSkill } from '../domain/tgmd3/catalog.ts'
+import { useBlocker, useNavigate } from 'react-router-dom'
+import { getCatalog, parseSlotKey, slotKey, type CatalogSkill } from '../domain/tgmd3/catalog.ts'
 import { NOT_OBSERVABLE_REASONS, TRIAL_KEYS, type Decision, type NotObservableReason, type SkillId, type SlotKey, type TrialKey } from '../domain/tgmd3/types.ts'
 import type { Assignment, Case, Evaluation, UserProfile } from '../domain/model.ts'
+import { lateralityOf, skillNeedsLaterality } from '../domain/tgmd3/laterality.ts'
 import { checkDuration } from '../domain/segmentation/index.ts'
 import { criterionRows, fromEvaluation, skillRows, toCsv, toJson } from '../domain/export/export.ts'
 import { reportProgress, submitEvaluation } from '../services/evaluations.ts'
 import { reportIncident } from '../services/assignments.ts'
 import { useAction } from '../state/useAsync.ts'
 import { useDraft, useExclusiveTab } from '../state/useDraft.ts'
+import { memoryOnly } from '../state/recovery.ts'
 import { SAVE_LABEL, type Conflict, type Patch } from '../state/draftStore.ts'
 import { Dialog, ReasonDialog } from './Dialog.tsx'
 import { EvaluationSummary } from './EvaluationSummary.tsx'
+import { LateralityBadge } from './LateralityBadge.tsx'
 import { GuidePanel } from './GuidePanel.tsx'
 import { SegmentPlayer, type PlayerHandle } from './SegmentPlayer.tsx'
 import { download, formatDate, REASON_LABEL, SHORT_SKILL } from './format.ts'
@@ -23,7 +26,7 @@ const TRIAL_NAME: Record<TrialKey, string> = { t1: 'Intento 1', t2: 'Intento 2' 
 
 export function EvaluationView({ profile, assignment, value: c, evaluation, file, onSubmitted }: Props) {
   const navigate = useNavigate()
-  const { store, draft, status, conflicts, error, pendingCount } = useDraft(evaluation)
+  const { store, meter, draft, status, conflicts, error, pendingCount, recoverable } = useDraft(evaluation)
   const owner = useExclusiveTab(`diana-tgmd3/${evaluation.evaluation_id}`)
   const submitted = evaluation.status === 'submitted'
   const [timing, setTiming] = useState<string | null>(null)
@@ -73,6 +76,10 @@ export function EvaluationView({ profile, assignment, value: c, evaluation, file
     window.addEventListener('beforeunload', warn)
     return () => window.removeEventListener('beforeunload', warn)
   }, [pendingCount])
+
+  useEffect(() => { memoryOnly.count = submitted || recoverable ? 0 : pendingCount; return () => { memoryOnly.count = 0 } }, [submitted, recoverable, pendingCount])
+  // Sin copia local, salir de la página perdería los cambios sin confirmar.
+  const blocker = useBlocker(!submitted && !recoverable && pendingCount > 0)
 
   const go = (next: number) => {
     if (next < 0 || next >= skills.length) return
@@ -148,14 +155,16 @@ export function EvaluationView({ profile, assignment, value: c, evaluation, file
     return () => window.removeEventListener('keydown', listener)
   }, [])
 
+  const unobserved = c.required_slots.filter((s) => decisions[s]?.startsWith('NO:'))
   const uncommented = c.required_slots.filter((s) => decisions[s] === 'NO:other' && !notes[s]?.trim())
   const submit = () => action.run(async () => {
     if (!(await store.flush())) throw new Error('Hay cambios sin guardar. Espere a que aparezca «Guardado».')
-    await submitEvaluation(profile, assignment, evaluation.evaluation_id, decided)
+    await submitEvaluation(profile, assignment, evaluation.evaluation_id, decided, meter)
     reported.current = decided
     onSubmitted()
   })
-  const records = [fromEvaluation(evaluation, c)]
+  const records = [fromEvaluation(evaluation, c, c.status === 'active' ? null : 'case_superseded')]
+  const context = () => ({ exported_at: new Date().toISOString() })
   const base = `${c.video_id}_${assignment.rater_code}_r${evaluation.revision}`
   const labelOf = (conflict: Conflict) => {
     const m = /^(.+)__c(\d+)__(t[12])$/.exec(conflict.key)
@@ -177,7 +186,7 @@ export function EvaluationView({ profile, assignment, value: c, evaluation, file
         <strong>{c.video_id}</strong>
         <span className="progress"><progress max={total} value={decided} aria-label="Avance" /> <span data-testid="decided">{decided} de {total}</span></span>
         <span className={`save ${submitted ? 'saved' : status}`} role="status" data-testid="save-status">{submitted ? `Enviada el ${formatDate(evaluation.submitted_at)}` : SAVE_LABEL[status]}</span>
-        {!submitted && (status === 'error' || status === 'offline') && <button type="button" onClick={() => void store.flush()}>Reintentar</button>}
+        {!submitted && (status === 'error' || status === 'offline' || status === 'unprotected') && <button type="button" onClick={() => void store.flush()}>Reintentar</button>}
         <span className="spacer" />
         <button type="button" onClick={() => setDialog('shortcuts')}>Atajos (?)</button>
         {!submitted && <button type="button" onClick={() => setDialog('incident')}>Informar incidencia</button>}
@@ -185,7 +194,11 @@ export function EvaluationView({ profile, assignment, value: c, evaluation, file
       </div>
       {owner === false && <p className="banner bad" role="alert">Esta evaluación está abierta en otra pestaña. Aquí es de solo lectura; al cerrar la otra podrá continuar.</p>}
       {timing && <p className="banner bad" role="alert">{timing} No se puede evaluar con estos tiempos: informe la incidencia a su supervisor.</p>}
-      {error && status !== 'saved' && !submitted && <p className="banner" role="alert">{error} Sus cambios se conservan en este equipo hasta que se guarden.</p>}
+      {error && status !== 'saved' && !submitted && <p className="banner" role="alert">{error} {recoverable ? 'Sus cambios se conservan en este equipo hasta que se guarden.' : 'Sus cambios están solo en esta pestaña.'}</p>}
+      {!recoverable && !submitted && (
+        <p className="banner bad" role="alert" data-testid="unprotected">Recuperación local no disponible: este navegador no puede conservar una copia si se cierra. {pendingCount > 0 ? `Hay ${pendingCount} cambios solo en memoria; no cierre esta pestaña hasta ver «Guardado».` : 'Puede seguir mientras haya conexión.'}
+          {pendingCount > 0 && <> <button type="button" onClick={() => download(`${c.video_id}_${assignment.rater_code}_r${evaluation.revision}_respaldo.json`, store.backup(), 'application/json')}>Descargar respaldo</button></>}</p>
+      )}
       {assignment.revision > 1 && !submitted && <p className="banner">Evaluación reabierta (revisión {assignment.revision}): {assignment.reopen_reason}</p>}
 
       <div className="workspace">
@@ -215,13 +228,14 @@ export function EvaluationView({ profile, assignment, value: c, evaluation, file
             <button type="button" aria-pressed={guide} onClick={() => setGuide(!guide)}>Qué observar (H)</button>
           </header>
           <p className="hint">{skill.trial_note_es.replaceAll('trial', 'intento')}</p>
-          <table className="criteria">
+          <LateralityBadge laterality={lateralityOf(c)} aspects={skillNeedsLaterality(skill.id, skill.criteria)} />
+          <table className={`criteria watching-${activeTrial ?? 'none'}`}>
             <thead>
               <tr>
                 <th scope="col">Criterio</th>
                 {TRIAL_KEYS.map((t) => (
                   <th key={t} scope="col">
-                    {trials.includes(t) ? <button type="button" aria-pressed={activeTrial === t} onClick={() => { if (activeTrial === t) player.current?.restart(); else setTrial(t) }}>{TRIAL_NAME[t]}</button> : TRIAL_NAME[t]}
+                    {trials.includes(t) ? <button type="button" aria-pressed={activeTrial === t} onClick={() => { if (activeTrial === t) player.current?.restart(); else setTrial(t) }}>{TRIAL_NAME[t]}{activeTrial === t && <small>en pantalla</small>}</button> : TRIAL_NAME[t]}
                   </th>
                 ))}
               </tr>
@@ -277,6 +291,12 @@ export function EvaluationView({ profile, assignment, value: c, evaluation, file
         </section>
       </div>
 
+      {blocker.state === 'blocked' && (
+        <Dialog title="Hay decisiones que solo están en esta pestaña" onClose={() => blocker.reset()}>
+          <p>El servidor todavía no confirmó {pendingCount} {pendingCount === 1 ? 'cambio' : 'cambios'} y este navegador no puede guardar una copia. Si sale ahora, se perderán.</p>
+          <div className="actions"><button type="button" className="danger" onClick={() => blocker.proceed()}>Salir y perderlos</button><button type="button" className="primary" onClick={() => blocker.reset()}>Seguir aquí</button></div>
+        </Dialog>
+      )}
       {conflicts.length > 0 && (
         <Dialog title="Conflicto de versión" onClose={() => {}}>
           <p>Otra sesión cambió estas casillas después de que usted las abriera. Elija qué valor conservar; no se ha sobrescrito nada.</p>
@@ -289,9 +309,11 @@ export function EvaluationView({ profile, assignment, value: c, evaluation, file
         </Dialog>
       )}
       {dialog === 'shortcuts' && (
-        <Dialog title="Atajos de teclado" onClose={() => setDialog(null)}>
+        <Dialog title="Atajos y respaldo" onClose={() => setDialog(null)}>
           <table className="data"><tbody>{SHORTCUTS.map(([k, text]) => <tr key={k}><td><kbd>{k}</kbd></td><td>{text}</td></tr>)}</tbody></table>
           <p className="hint">No actúan mientras escribe en una nota ni con una ventana abierta.</p>
+          {!submitted && <label className="button">Restaurar respaldo<input type="file" accept=".json" data-testid="restore" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void action.run(async () => { store.restore(await f.text()); setDialog(null) }) }} /></label>}
+          {action.error && <p role="alert">{action.error}</p>}
         </Dialog>
       )}
       {dialog === 'incident' && (
@@ -300,13 +322,18 @@ export function EvaluationView({ profile, assignment, value: c, evaluation, file
       {dialog === 'summary' && (
         <Dialog wide title={`Resumen de ${c.video_id}`} onClose={() => { action.clear(); setDialog(null) }}>
           <EvaluationSummary value={c} decisions={decisions} showScores={submitted} onOpen={(id: SkillId) => { go(skills.findIndex((s) => s.id === id)); setDialog(null) }} />
+          {unobserved.length > 0 && (
+            <details open={!submitted}><summary>{unobserved.length} {unobserved.length === 1 ? 'casilla no observable' : 'casillas no observables'}</summary>
+              <ul>{unobserved.map((slot) => { const m = parseSlotKey(slot)!; const at = skills.findIndex((s) => m.criterionId.startsWith(`${s.id}__`)); const n = skills[at].criteria.findIndex((x) => x.id === m.criterionId)
+                return <li key={slot}><button type="button" className="link" onClick={() => { go(at); setTrial(m.trial); setRow(n); setDialog(null) }}>{skills[at].name_es}, criterio {n + 1}, {TRIAL_NAME[m.trial].toLowerCase()}</button>: {REASON_LABEL[decisions[slot]!.slice(3) as NotObservableReason]}{notes[slot] ? ` (${notes[slot]})` : ''}</li> })}</ul></details>
+          )}
           {submitted ? (
             <>
               <p className="hint">Puntajes brutos, sin conversión normativa. Un dato faltante nunca se cuenta como 0.</p>
               <div className="actions">
-                <button type="button" onClick={() => download(`${base}_criterios.csv`, toCsv(criterionRows(records)), 'text/csv')}>CSV por criterio</button>
-                <button type="button" onClick={() => download(`${base}_habilidades.csv`, toCsv(skillRows(records)), 'text/csv')}>CSV por habilidad</button>
-                <button type="button" onClick={() => download(`${base}.json`, toJson(records), 'application/json')}>JSON completo</button>
+                <button type="button" onClick={() => download(`${base}_criterios.csv`, toCsv(criterionRows(records, context())), 'text/csv')}>CSV por criterio</button>
+                <button type="button" onClick={() => download(`${base}_habilidades.csv`, toCsv(skillRows(records, context())), 'text/csv')}>CSV por habilidad</button>
+                <button type="button" onClick={() => download(`${base}.json`, toJson(records, context()), 'application/json')}>JSON completo</button>
               </div>
             </>
           ) : (

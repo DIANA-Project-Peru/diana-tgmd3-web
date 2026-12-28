@@ -7,7 +7,7 @@ export function VerificationNotice({ value }: { value: Verification }) {
   if (value.state === 'verifying') {
     return (
       <div className="notice" role="status">
-        <strong>Verificando el video en este equipo</strong>
+        <strong>Verificando integridad del video…</strong>
         <progress max={1} value={value.progress} aria-label="Progreso de verificación" /> {Math.round(value.progress * 100)} %
         <p>Se compara la huella SHA-256 completa con la del caso. Solo ocurre una vez por video en cada sesión.</p>
       </div>

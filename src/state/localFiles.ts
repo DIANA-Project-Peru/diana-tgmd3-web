@@ -12,6 +12,11 @@ export interface LocalFilesApi {
   /** Huella del MP4; se calcula una vez por archivo y sesión. */
   hash(item: LocalItem, onProgress: (fraction: number) => void, signal: AbortSignal): Promise<string>
   cachedHash(item: LocalItem): string | null
+  /**
+   * Comprueba que los archivos siguen siendo los que se abrieron. El navegador
+   * niega la lectura si cambiaron en disco; entonces el par deja de ser válido.
+   */
+  recheck(item: LocalItem): Promise<boolean>
 }
 
 export const LocalFilesContext = createContext<LocalFilesApi | null>(null)
@@ -48,15 +53,15 @@ export function useVerification(expected: Expected | null): Verification | null 
   }, [item, usable, cached, hash])
 
   if (!expected) return null
-  if (!item) return { state: 'missing', message: `Abra la carpeta que contiene ${expected.video_id}.mp4 y ${expected.video_id}.csv.`, item: null }
+  if (!item) return { state: 'missing', message: `Seleccione la carpeta de videos para continuar. Debe contener ${expected.video_id}.mp4 y ${expected.video_id}.csv.`, item: null }
   if (!item.ready) return { state: 'invalid', message: item.issues.filter((i) => i.severity === 'error').map((i) => i.message).join(' '), item }
   if (item.csvSha256 !== expected.csv_sha256) {
-    return { state: 'csv_changed', item, message: 'El CSV de este equipo no es el que se registró para el caso. No se mezclan segmentaciones: avise a su supervisor, que puede entregarle el archivo correcto o crear una versión nueva.' }
+    return { state: 'csv_changed', item, message: 'La segmentación ha cambiado: el CSV de este equipo no es el que se registró para el caso. No se mezclan segmentaciones: avise a su supervisor, que puede entregarle el archivo correcto o crear una versión nueva.' }
   }
   const current = run?.item === item ? run : null
   if (current?.error) return { state: 'failed', message: current.error, item }
   const sha = cached ?? current?.sha
   if (!sha) return { state: 'verifying', progress: current?.progress ?? 0, item }
-  if (sha !== expected.video_sha256) return { state: 'video_changed', item, message: 'El MP4 de este equipo no es el video registrado para el caso (la huella SHA-256 no coincide). Avise a su supervisor.' }
+  if (sha !== expected.video_sha256) return { state: 'video_changed', item, message: 'El video no corresponde a la evaluación registrada: la huella SHA-256 no coincide. Avise a su supervisor.' }
   return { state: 'verified', item: item as LocalItem & { video: File } }
 }

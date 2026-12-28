@@ -31,6 +31,10 @@ export function adjudicationErrors(comparison: readonly SlotComparison[], final:
   return { undecided, unjustified }
 }
 
+/** El video es imprescindible si hay discrepancias o si se cambia un acuerdo. */
+export const materialRequired = (comparison: readonly SlotComparison[], final: DecisionMap) =>
+  comparison.some((c) => c.discrepant || (final[c.slot] !== undefined && final[c.slot] !== c.values[0]))
+
 export interface Agreement {
   /** Pares con decisión binaria de ambos evaluadores. */
   n: number

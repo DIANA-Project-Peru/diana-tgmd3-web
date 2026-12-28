@@ -5,7 +5,7 @@ import { evaluationIdFor } from '../domain/model.ts'
 import { getAssignment } from '../services/assignments.ts'
 import { confirmSelection, getCase } from '../services/cases.ts'
 import { openEvaluation } from '../services/evaluations.ts'
-import { RECOVERY_PREFIX, recoveryKey } from '../state/draftStore.ts'
+import { forget, pendingKeys, recoveryKey } from '../state/recovery.ts'
 import { useVerification } from '../state/localFiles.ts'
 import { useProfile } from '../state/session.ts'
 import { useAction, useAsync } from '../state/useAsync.ts'
@@ -48,7 +48,7 @@ function Prepared({ assignment, value, reload }: { assignment: Assignment; value
     void run(async () => {
       const opened = await openEvaluation(profile, assignment, value)
       // Una evaluación enviada es inmutable: lo pendiente en este equipo ya no aplica.
-      if (opened.status === 'submitted') window.localStorage.removeItem(recoveryKey(profile.uid, opened.evaluation_id))
+      if (opened.status === 'submitted') forget(recoveryKey(profile.uid, opened.evaluation_id))
       if (!stop) setEvaluation(opened)
     })
     return () => { stop = true }
@@ -56,7 +56,7 @@ function Prepared({ assignment, value, reload }: { assignment: Assignment; value
 
   if (evaluation) return <EvaluationView profile={profile} assignment={assignment} value={value} evaluation={evaluation} file={verified?.video ?? null} onSubmitted={() => void reload()} />
 
-  const recovered = Object.keys(window.localStorage).includes(`${RECOVERY_PREFIX}${profile.uid}/${evaluationIdFor(value.case_id, profile.uid, assignment.revision)}`)
+  const recovered = pendingKeys(profile.uid).includes(recoveryKey(profile.uid, evaluationIdFor(value.case_id, profile.uid, assignment.revision)))
   const chooses = value.selection_state === 'pending' && value.selection_delegate === profile.uid
   return (
     <main className={chooses && verified ? 'evaluation' : 'page'}>

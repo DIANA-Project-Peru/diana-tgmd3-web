@@ -1,5 +1,5 @@
 import type { CampaignData } from '../CampaignPage.tsx'
-import { adjudicable } from './adjudicable.ts'
+import { adjudicable } from '../../domain/results/currency.ts'
 
 export function ProgressStrip({ data: { cases, assignments } }: { data: CampaignData }) {
   const active = cases.filter((c) => c.status === 'active')

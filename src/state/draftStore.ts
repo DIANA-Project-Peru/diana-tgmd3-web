@@ -4,8 +4,11 @@
 // - Cada cambio queda pendiente hasta que el servidor confirma la transacción.
 // - Los pendientes se copian a un almacén de recuperación local por usuario y
 //   evaluación; se borran al confirmarse.
+// - Si la copia local falla (almacenamiento bloqueado o lleno) se dice: los
+//   cambios están solo en memoria y no se anuncian como protegidos.
 // - Si otra sesión cambió la misma casilla, no se sobrescribe: es un conflicto.
 import type { Decision, SlotKey } from '../domain/tgmd3/types.ts'
+import type { RecoveryStorage } from './recovery.ts'
 
 export interface Draft {
   decisions: Partial<Record<SlotKey, Decision>>
@@ -20,12 +23,13 @@ interface Pending { field: DraftField; key: string; value: DraftValue; base: Dra
 
 export interface Conflict { field: DraftField; key: string; mine: DraftValue; theirs: DraftValue }
 
-export type SaveStatus = 'saved' | 'saving' | 'pending' | 'offline' | 'error' | 'conflict'
+export type SaveStatus = 'saved' | 'saving' | 'pending' | 'offline' | 'unprotected' | 'error' | 'conflict'
 export const SAVE_LABEL: Record<SaveStatus, string> = {
   saved: 'Guardado',
   saving: 'Guardando…',
   pending: 'Pendiente de sincronización',
   offline: 'Sin conexión',
+  unprotected: 'Recuperación local no disponible',
   error: 'Error al guardar',
   conflict: 'Conflicto de versión',
 }
@@ -40,8 +44,6 @@ export interface Transport {
   message(e: unknown): string
 }
 
-export interface RecoveryStorage { getItem(k: string): string | null; setItem(k: string, v: string): void; removeItem(k: string): void }
-
 export interface Snapshot {
   draft: Draft
   status: SaveStatus
@@ -49,7 +51,11 @@ export interface Snapshot {
   conflicts: Conflict[]
   error: string | null
   savedAt: number | null
+  /** false: este navegador no puede conservar una copia si se cierra. */
+  recoverable: boolean
 }
+
+const BACKUP_FORMAT = 'diana-tgmd3-respaldo.1'
 
 const valueAt = (draft: Draft, field: DraftField, key: string): DraftValue =>
   (draft[field] as Record<string, string | number | undefined>)[key] ?? null
@@ -63,9 +69,6 @@ export function applyPatch(draft: Draft, patch: Patch): Draft {
   }
   return next
 }
-
-export const RECOVERY_PREFIX = 'diana-tgmd3/pendientes/'
-export const recoveryKey = (uid: string, evaluationId: string) => `${RECOVERY_PREFIX}${uid}/${evaluationId}`
 
 interface Options {
   initial: Draft
@@ -89,12 +92,14 @@ export class DraftStore {
   private running: Promise<void> | null = null
   private failures = 0
   private closed = false
+  private recoverable = true
   private readonly options: Options
   private snapshot: Snapshot
 
   constructor(options: Options) {
     this.options = options
     this.server = options.initial
+    this.probe()
     this.recover()
     this.snapshot = this.build()
   }
@@ -214,11 +219,52 @@ export class DraftStore {
 
   private persist() {
     const { storage, storageKey } = this.options
-    if (!storage) return
+    if (!storage) { this.recoverable = false; return }
     try {
-      if (this.pending.size === 0) storage.removeItem(storageKey)
-      else storage.setItem(storageKey, JSON.stringify([...this.pending.values()]))
-    } catch { /* almacenamiento bloqueado o lleno: sigue pendiente en memoria */ }
+      if (this.pending.size === 0) return storage.removeItem(storageKey)
+      storage.setItem(storageKey, JSON.stringify([...this.pending.values()]))
+      this.recoverable = true
+    } catch {
+      this.recoverable = false
+      // Una copia anterior e incompleta sería engañosa al recuperar.
+      try { storage.removeItem(storageKey) } catch { /* bloqueado */ }
+    }
+  }
+
+  /** Avisa antes de la primera decisión si este navegador no puede guardar. */
+  private probe() {
+    const { storage, storageKey } = this.options
+    try {
+      if (!storage) throw new Error('sin almacenamiento')
+      storage.setItem(`${storageKey}?`, '1')
+      storage.removeItem(`${storageKey}?`)
+    } catch { this.recoverable = false }
+  }
+
+  /** Respaldo manual de lo que el servidor aún no confirmó. */
+  backup(): string {
+    return JSON.stringify({ format: BACKUP_FORMAT, key: this.options.storageKey, pending: [...this.pending.values()].map(({ field, key, value, base }) => ({ field, key, value, base })) }, null, 2)
+  }
+
+  /** Restaura un respaldo de esta misma evaluación y usuario. Devuelve cuántos cambios. */
+  restore(text: string): number {
+    let data: { format?: string; key?: string; pending?: Pending[] }
+    try { data = JSON.parse(text) } catch { throw new Error('El archivo no es un respaldo válido.') }
+    if (data.format !== BACKUP_FORMAT || !Array.isArray(data.pending)) throw new Error('El archivo no es un respaldo válido.')
+    if (data.key !== this.options.storageKey) throw new Error('El respaldo pertenece a otra evaluación o a otro usuario.')
+    // Conserva el valor base original: si el servidor cambió, será un conflicto.
+    const added = data.pending.filter((p) => !this.pending.has(`${p.field}.${p.key}`) && this.load(p))
+    this.persist()
+    if (added.length > 0) this.status = 'pending'
+    this.emit()
+    this.schedule(0)
+    return added.length
+  }
+
+  private load(p: Pending): boolean {
+    const valid = ['decisions', 'evidence', 'notes'].includes(p.field) && typeof p.key === 'string' && (p.value === null || ['string', 'number'].includes(typeof p.value))
+    if (valid) this.pending.set(`${p.field}.${p.key}`, { field: p.field, key: p.key, value: p.value, base: p.base ?? null, sent: Array.isArray(p.sent) ? p.sent : [] })
+    return valid
   }
 
   private recover() {
@@ -226,19 +272,17 @@ export class DraftStore {
     try {
       const raw = storage?.getItem(storageKey)
       if (!raw) return
-      for (const p of JSON.parse(raw) as Pending[]) {
-        if (['decisions', 'evidence', 'notes'].includes(p.field) && typeof p.key === 'string') {
-          this.pending.set(`${p.field}.${p.key}`, { field: p.field, key: p.key, value: p.value, base: p.base, sent: Array.isArray(p.sent) ? p.sent : [] })
-        }
-      }
+      for (const p of JSON.parse(raw) as Pending[]) this.load(p)
       if (this.pending.size > 0) this.status = 'pending'
-    } catch { storage?.removeItem(storageKey) }
+    } catch { try { storage?.removeItem(storageKey) } catch { /* bloqueado */ } }
   }
 
   private build(): Snapshot {
     return {
       draft: applyPatch(this.server, [...this.pending.values()]),
-      status: this.status, pendingCount: this.pending.size, conflicts: this.conflicts, error: this.error, savedAt: this.savedAt,
+      // Sin copia local, «pendiente» o «sin conexión» darían una seguridad falsa.
+      status: !this.recoverable && (this.status === 'pending' || this.status === 'offline') ? 'unprotected' : this.status,
+      recoverable: this.recoverable, pendingCount: this.pending.size, conflicts: this.conflicts, error: this.error, savedAt: this.savedAt,
     }
   }
 

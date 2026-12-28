@@ -3,7 +3,7 @@ import type { CaseSegment } from '../model.ts'
 export type IssueSeverity = 'error' | 'warning'
 
 export type IssueCode =
-  | 'csv_missing' | 'video_missing' | 'duplicate_file' | 'csv_too_large' | 'csv_unreadable'
+  | 'csv_missing' | 'video_missing' | 'duplicate_file' | 'csv_too_large' | 'csv_unreadable' | 'file_changed'
   | 'contract_unknown' | 'columns_duplicated' | 'row_malformed' | 'empty'
   | 'source_mismatch' | 'action_unknown' | 'row_duplicated' | 'repeat_duplicated' | 'repeat_gap'
   | 'segment_index_invalid' | 'segment_index_duplicated'

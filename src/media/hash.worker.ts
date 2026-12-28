@@ -1,4 +1,4 @@
-import { Sha256 } from './sha256.ts'
+import { Sha256 } from '../domain/sha256.ts'
 
 const CHUNK = 8 * 1024 * 1024
 const scope = self as unknown as { onmessage: ((e: MessageEvent<File>) => void) | null; postMessage(m: unknown): void }

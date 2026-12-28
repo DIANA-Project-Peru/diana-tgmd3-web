@@ -11,6 +11,7 @@ import { useProfile } from '../../state/session.ts'
 import { useAction, useAsync } from '../../state/useAsync.ts'
 import { ReasonDialog } from '../../ui/Dialog.tsx'
 import { FolderBar } from '../../ui/FolderBar.tsx'
+import { SubsetPicker } from '../../ui/SubsetPicker.tsx'
 import type { CampaignData } from '../CampaignPage.tsx'
 
 const SOURCE = { auto: 'Automática (dos elegibles)', supervisor: 'Confirmada por supervisor', rater: 'Confirmada por evaluador' }
@@ -35,11 +36,11 @@ export function CasesTab({ data, reload, notify }: { data: CampaignData; reload:
     segmentation: item.segmentation!, csvSha256: item.csvSha256!, videoSize: item.video!.size,
     videoSha256: item.segmentation!.video_sha256 ?? (await hash(item, () => {}, new AbortController().signal)),
   })
-  const register = () => action.run(async () => {
+  const register = (selected: LocalItem[]) => action.run(async () => {
     let done = 0
     try {
-      for (const item of fresh) {
-        setStep(`Registrando ${done + 1} de ${fresh.length}…`)
+      for (const item of selected) {
+        setStep(`Registrando ${done + 1} de ${selected.length}…`)
         await registerCase(profile, campaign, await sourceOf(item))
         done += 1
       }
@@ -66,12 +67,7 @@ export function CasesTab({ data, reload, notify }: { data: CampaignData; reload:
   return (
     <>
       <FolderBar />
-      {fresh.length > 0 && campaign.status === 'active' && (
-        <div className="notice"><strong>{fresh.length} {fresh.length === 1 ? 'participante nuevo' : 'participantes nuevos'} en la carpeta</strong>
-          <p>Se guardan el código, las huellas y los tiempos. No se envía ningún video ni el archivo CSV.</p>
-          <button type="button" className="primary" disabled={action.busy} onClick={() => void register()}>{step || `Registrar ${fresh.length}`}</button>
-        </div>
-      )}
+      {fresh.length > 0 && campaign.status === 'active' && <SubsetPicker items={fresh} busy={step} onRegister={(chosenItems) => void register(chosenItems)} />}
       {action.error && !replacing && <p role="alert">{action.error}</p>}
       {active.length > 0 && (
         <>
@@ -107,7 +103,7 @@ export function CasesTab({ data, reload, notify }: { data: CampaignData; reload:
       {active.length === 0 && fresh.length === 0 && <p className="muted">Abra una carpeta con pares MP4 y CSV para registrar participantes.</p>}
       {replacing && (
         <ReasonDialog title={`Versión nueva de ${replacing.video_id}`} confirm="Crear versión nueva" busy={action.busy} error={action.error} onClose={() => setReplacing(null)} onConfirm={(reason) => void replace(replacing, reason)}
-          description={`${changed(replacing) ? 'Usará el CSV de la carpeta abierta.' : 'Usará la misma segmentación; podrá elegir otros intentos.'} Los evaluadores vigentes empezarán de cero en la versión nueva: sus respuestas anteriores se conservan, pero no se copian.`} />
+          description={`${changed(replacing) ? 'Usará el CSV de la carpeta abierta.' : 'Usará la misma segmentación, los intentos ya elegidos y la lateralidad registrada; podrá corregirlos antes de que alguien empiece.'} Los evaluadores vigentes empezarán de cero en la versión nueva: sus respuestas anteriores se conservan, pero no se copian.`} />
       )}
     </>
   )

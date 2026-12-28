@@ -30,9 +30,8 @@ const router = createBrowserRouter([{
   element: <Layout />,
   children: [
     { element: <Only roles={['rater']} />, children: [{ path: '/evaluaciones', element: <RaterHome /> }, { path: '/evaluar/:id', element: <EvaluatePage /> }] },
-    { element: <Only roles={['admin', 'supervisor', 'adjudicator']} />, children: [{ path: '/campanas', element: <CampaignsPage /> }, { path: '/campanas/:id', element: <CampaignPage /> }] },
+    { element: <Only roles={['admin', 'supervisor', 'adjudicator']} />, children: [{ path: '/campanas', element: <CampaignsPage /> }, { path: '/campanas/:id', element: <CampaignPage /> }, { path: '/campanas/:id/adjudicar/:caseId', element: <AdjudicationPage /> }] },
     { element: <Only roles={['admin', 'supervisor']} />, children: [{ path: '/campanas/:id/intentos/:caseId', element: <SelectionPage /> }] },
-    { element: <Only roles={['adjudicator']} />, children: [{ path: '/campanas/:id/adjudicar/:caseId', element: <AdjudicationPage /> }] },
     { element: <Only roles={['admin']} />, children: [{ path: '/usuarios', element: <UsersPage /> }] },
     { path: '*', element: <Home /> },
   ],

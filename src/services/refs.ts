@@ -2,7 +2,7 @@ import { collection, doc, getDoc, getDocs, query, serverTimestamp, where, type D
 import { db } from '../firebase/app.ts'
 import type { AuditType, UserProfile } from '../domain/model.ts'
 
-export type CollectionName = 'users' | 'campaigns' | 'cases' | 'assignments' | 'evaluations' | 'adjudications' | 'audit_events'
+export type CollectionName = 'users' | 'campaigns' | 'cases' | 'rosters' | 'assignments' | 'evaluations' | 'adjudications' | 'audit_events'
 export const ref = (name: CollectionName, id: string): DocumentReference => doc(db, name, id)
 
 export async function getOne<T>(name: CollectionName, id: string): Promise<T | null> {

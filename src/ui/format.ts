@@ -22,7 +22,7 @@ export function formatDate(value: unknown): string {
   return '—'
 }
 
-export function download(name: string, body: string, type: string) {
+export function download(name: string, body: string | Uint8Array<ArrayBuffer>, type: string) {
   const url = URL.createObjectURL(new Blob([body], { type }))
   const link = document.createElement('a')
   link.href = url

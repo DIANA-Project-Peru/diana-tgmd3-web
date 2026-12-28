@@ -5,6 +5,8 @@ import { evaluationIdFor, type Assignment, type Case, type Evaluation, type User
 import { GUIDANCE_VERSION } from '../domain/tgmd3/guidance.ts'
 import { SCORING_VERSION } from '../domain/tgmd3/scoring.ts'
 import type { Transport } from '../state/draftStore.ts'
+import type { ActivityMeter } from '../state/activityMeter.ts'
+import { APP_VERSION } from '../version.ts'
 import { audit, eq, getOne, list, ref } from './refs.ts'
 
 export const getEvaluation = (id: string) => getOne<Evaluation>('evaluations', id)
@@ -40,7 +42,7 @@ async function createOrRead(actor: UserProfile, a: Assignment, c: Case): Promise
     revision: a.revision, video_sha256: c.video_sha256, csv_sha256: c.csv_sha256, segmentation_revision: c.segmentation_revision,
     catalog_version: c.catalog_version, guidance_version: GUIDANCE_VERSION, scoring_version: SCORING_VERSION,
     decisions: previous?.decisions ?? {}, evidence: previous?.evidence ?? {}, notes: previous?.notes ?? {},
-    status: 'draft', seq: 0, audit_ref: null,
+    status: 'draft', seq: 0, active_sec: 0, application_version: APP_VERSION, audit_ref: null,
   }
   const begin = async (started: boolean) => {
     const batch = writeBatch(db)
@@ -59,22 +61,28 @@ async function createOrRead(actor: UserProfile, a: Assignment, c: Case): Promise
   return draft
 }
 
-export function evaluationTransport(evaluationId: string): Transport {
+export function evaluationTransport(evaluationId: string, meter: ActivityMeter): Transport {
   return {
-    transact: (decide) =>
-      runTransaction(db, async (tx) => {
+    transact: async (decide) => {
+      let counted = 0
+      const read = await runTransaction(db, async (tx) => {
+        counted = 0
         const target = ref('evaluations', evaluationId)
         const snap = await tx.get(target)
         const server = snap.data() as Evaluation | undefined
         if (!server || server.status !== 'draft') throw new Error('Esta evaluación ya fue enviada y no admite cambios.')
         const patch = decide(server)
         if (patch) {
-          const update: Record<string, FieldValue | string | number> = { seq: server.seq + 1, updated_at: serverTimestamp() }
+          counted = meter.pending()
+          const update: Record<string, FieldValue | string | number> = { seq: server.seq + 1, active_sec: server.active_sec + counted, updated_at: serverTimestamp() }
           for (const { field, key, value } of patch) update[`${field}.${key}`] = value ?? deleteField()
           tx.update(target, update as DocumentData)
         }
         return server
-      }),
+      })
+      meter.confirm(counted)
+      return read
+    },
     isNetworkError,
     message: errorMessage,
   }
@@ -84,7 +92,7 @@ export function evaluationTransport(evaluationId: string): Transport {
 export const reportProgress = (assignmentId: string, decided: number) =>
   updateDoc(ref('assignments', assignmentId), { decided, updated_at: serverTimestamp() })
 
-export async function submitEvaluation(actor: UserProfile, a: Assignment, evaluationId: string, decided: number): Promise<void> {
+export async function submitEvaluation(actor: UserProfile, a: Assignment, evaluationId: string, decided: number, meter: ActivityMeter): Promise<void> {
   // El recuento final va antes: al enviar solo cambia el estado.
   await reportProgress(a.assignment_id, decided)
   await runTransaction(db, async (tx) => {
@@ -92,7 +100,7 @@ export async function submitEvaluation(actor: UserProfile, a: Assignment, evalua
     const server = (await tx.get(target)).data() as Evaluation
     if (server.status !== 'draft') throw new Error('Esta evaluación ya fue enviada.')
     const audit_ref = audit(tx, actor, 'evaluation_submitted', target, a.campaign_id)
-    tx.update(target, { status: 'submitted', submitted_at: serverTimestamp(), updated_at: serverTimestamp(), seq: server.seq + 1, audit_ref })
+    tx.update(target, { status: 'submitted', submitted_at: serverTimestamp(), updated_at: serverTimestamp(), seq: server.seq + 1, active_sec: server.active_sec + meter.pending(), audit_ref })
     tx.update(ref('assignments', a.assignment_id), { status: 'submitted', updated_at: serverTimestamp() })
   })
 }
