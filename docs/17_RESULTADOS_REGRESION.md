@@ -1,5 +1,7 @@
 # 17 · Resultados de regresión
 
+> Segunda iteración. Los resultados actuales están en el [documento 24](24_RESULTADOS_REGRESION_VISUAL.md).
+
 28 de diciembre de 2026 · 0.2.0-rc.1 · Linux, Node 20.20, Chromium, emuladores de Firebase. Todas las evaluaciones fueron simuladas; no se contactó ningún servicio real.
 
 | Prueba | Primera | Segunda |
@@ -49,7 +51,7 @@ Medido en un servidor de 32 núcleos: un portátil será más lento.
 
 ## Pantallas
 
-Comprobadas a 1366 × 768, 1440 × 900, 1920 × 1080, 1024 × 768 y 820 × 1180: sin desplazamiento horizontal y, en las de escritorio, con todos los criterios y controles visibles. Capturas con video sintético en [capturas/](capturas/).
+Comprobadas a 1366 × 768, 1440 × 900, 1920 × 1080, 1024 × 768 y 820 × 1180: sin desplazamiento horizontal y, en las de escritorio, con todos los criterios y controles visibles. Las capturas de entonces, rehechas con la figura sintética, están en [capturas/0.2.0](capturas/0.2.0/).
 
 ## No probado
 

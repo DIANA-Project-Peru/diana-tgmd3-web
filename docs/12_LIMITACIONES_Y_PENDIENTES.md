@@ -8,7 +8,12 @@
 - **Navegadores.** Solo Chromium. Safari decodifica AV1 únicamente en equipos Apple recientes; Firefox no se probó.
 - **Uso prolongado** con personas y lectores de pantalla.
 
+- **Rediseño 0.3.0.** Se validó con video sintético y análisis automático, no con evaluadores.
+
 ## Límites de diseño
+
+- A 1366 × 768 el video ocupa algo menos que en la 0.2.0; «Ampliar» lo compensa ([documento 23](23_VALIDACION_UX.md)).
+- La lista de campañas lee los casos y asignaciones de cada una. Con decenas de campañas grandes convendría guardar el resumen.
 
 - La carpeta se vuelve a abrir tras recargar la página: el navegador no conserva el acceso.
 - La adjudicación admite dos o tres evaluadores por caso. Con cuatro o más, el caso no aparece como adjudicable.

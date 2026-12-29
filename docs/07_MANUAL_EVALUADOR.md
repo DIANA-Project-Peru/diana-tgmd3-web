@@ -15,14 +15,17 @@ Recibirá un correo para elegir su contraseña. Después entre en la dirección 
 
 ## Evaluar
 
+- A la izquierda están las habilidades; al centro, el video; a la derecha, los criterios. El icono de la lista la contrae o la amplía.
 - El video repite solo el intento elegido. «Intento 1» e «Intento 2» cambian la ejecución.
+- **Solo se puntúa el intento en pantalla.** Si pulsa una casilla del otro, primero lo verá; pulse de nuevo para puntuarlo.
 - Para cada criterio: **1** cumple, **0** no cumple, **NO** no se puede observar. Pulse otra vez para borrar.
 - **NO** pide un motivo. No use 0 cuando no pudo ver algo.
-- «Qué observar» explica el criterio seleccionado.
-- «Marcar instante» guarda el momento que respalda su decisión.
+- «Qué observar» explica el criterio seleccionado, junto al video.
+- «Marcar instante» guarda el momento que respalda su decisión. Aparece en la línea de tiempo con el número del criterio.
 - «Intento no evaluable…» aplica un motivo a los criterios que queden sin decidir.
 - «Margen» muestra unos instantes antes y después, sin cambiar los tiempos.
 - «Zoom» amplía; arrastre la imagen para moverla.
+- «Ampliar» oculta la lista y el encabezado para ver el video más grande.
 
 - En seis habilidades verá la **mano, el pie o la dirección preferida**. Si dice «sin registro», no la deduzca de una sola ejecución: aplique la regla que le indicaron en la capacitación.
 
@@ -33,7 +36,7 @@ Recibirá un correo para elegir su contraseña. Después entre en la dirección 
 | Espacio | Reproducir o pausar |
 | ← → | Medio segundo atrás o adelante |
 | , . | Un fotograma atrás o adelante (aproximado) |
-| R · L · F | Reiniciar · bucle · pantalla completa |
+| R · L · V · F | Reiniciar · bucle · ampliar · pantalla completa |
 | − + | Velocidad |
 | A D | Intento 1 · intento 2 |
 | ↑ ↓ | Criterio anterior o siguiente |

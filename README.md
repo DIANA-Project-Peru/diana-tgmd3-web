@@ -44,6 +44,8 @@ Recorrido: `sup1` crea una campaña, abre la carpeta, registra y asigna → `rat
 
 Con `DIANA_DATA_DIR=/ruta/a/Videos`, `npm test` y `npm run test:e2e` comprueban además la colección real de ese equipo. No guardan imágenes. `DIANA_PILOT_IDS=id1,id2,…` indica qué ocho participantes usar en la prueba del piloto.
 
+Con `DIANA_SHOTS=<carpeta>`, `npm run test:e2e -- shots` genera las capturas con una figura sintética.
+
 ## Código
 
 ```text
@@ -56,6 +58,7 @@ src/domain/export/        CSV, JSON, ZIP y manifiesto
 src/media/                carpeta local, inventario y huella SHA-256
 src/firebase/, services/  configuración y acceso a datos
 src/state/                sesión, archivos abiertos y guardado automático
+src/design/               sistema de diseño DIANA
 src/ui/, src/pages/       interfaz
 firestore.rules           permisos reales (la interfaz solo los refleja)
 ```
@@ -81,5 +84,10 @@ firestore.rules           permisos reales (la interfaz solo los refleja)
 17. [Resultados de regresión](docs/17_RESULTADOS_REGRESION.md)
 18. [Lista previa al despliegue](docs/18_CHECKLIST_PRE_DESPLIEGUE.md)
 19. [Decisiones científicas pendientes](docs/19_DECISIONES_CIENTIFICAS_PENDIENTES.md)
+20. [Auditoría visual](docs/20_AUDITORIA_VISUAL_DIANA.md)
+21. [Sistema de diseño](docs/21_SISTEMA_DISENO_DIANA.md)
+22. [Comparación del reproductor](docs/22_COMPARACION_FUNCIONAL_REPRODUCTOR.md)
+23. [Validación de la experiencia](docs/23_VALIDACION_UX.md)
+24. [Resultados de la regresión visual](docs/24_RESULTADOS_REGRESION_VISUAL.md)
 
 [Registro de cambios](CHANGELOG.md) · [Capturas](docs/capturas/)

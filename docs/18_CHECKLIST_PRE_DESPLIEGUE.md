@@ -3,7 +3,8 @@
 ## Repositorio
 - [ ] `npm run check:privacy` sin hallazgos.
 - [ ] Repositorio **privado** y acceso limitado al equipo.
-- [ ] Se publica la etiqueta `v0.2.0-rc.1` de `main`.
+- [ ] La rama `feature/diana-design-system` se revisó y se integró en `main`; se publica la etiqueta `v0.3.0-rc.1`.
+- [ ] En la vista previa, los títulos se ven en Poppins: confirma que la CSP con `font-src 'self'` se desplegó.
 
 ## Firebase de pruebas (`diana-tgmd3-staging`)
 - [ ] Proyecto nuevo, sin Analytics ni Storage.

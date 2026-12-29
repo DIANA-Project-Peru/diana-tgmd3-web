@@ -2,6 +2,28 @@
 
 La versión del aplicativo es independiente de las del catálogo, las guías, el motor y el contrato de segmentación.
 
+## 0.3.0-rc.1 — 2026-12-28
+
+Rediseño con la identidad de DIANA. No cambian reglas, datos, exportaciones ni versiones científicas.
+
+### Cambiado
+- Sistema de diseño en `src/design/`, con logotipo, isotipo, Poppins e Inter alojadas en el proyecto.
+- Encabezado, acceso, campañas, usuarios, listados, elección de intentos, adjudicación y resultados.
+- Espacio de evaluación en tres columnas: habilidades, video y criterios. Cada una se desplaza por su cuenta.
+- **Solo se puntúa el intento en pantalla:** el primer clic en la otra columna lo muestra; el segundo puntúa.
+- 1 y 0 usan el mismo color al elegirlos.
+- «Cerrar sesión» y la versión están en el menú de usuario.
+
+### Añadido
+- Línea de tiempo con inicio, fin, margen, tiempo bajo el puntero y evidencias.
+- «Ampliar» (V), lista plegable y guía junto al video.
+- Avance por campaña; búsqueda y filtros de usuarios; filtro por campaña y estado «En progreso».
+- «Ayuda» según el rol, «Cambiar contraseña» e indicador de conexión.
+- Pruebas de diseño y accesibilidad; recorrido de capturas con una figura sintética.
+
+### Despliegue
+- La CSP de `netlify.toml` añade `font-src 'self'`.
+
 ## 0.2.0-rc.1 — 2026-12-28
 
 ### Corregido
