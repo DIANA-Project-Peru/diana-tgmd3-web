@@ -24,6 +24,7 @@ export function errorMessage(e: unknown): string {
   if (code === 'permission-denied') return 'El servidor rechazó la operación: no tiene permiso o los datos cambiaron.'
   if (code === 'unauthenticated') return 'La sesión caducó. Vuelva a ingresar.'
   if (code === 'resource-exhausted') return 'Se alcanzó la cuota diaria del servidor.'
+  if (code === 'timeout') return 'El servidor no respondió a tiempo. Compruebe su conexión y vuelva a intentarlo.'
   if (isNetworkError(e)) return 'No hay conexión con el servidor.'
   return e instanceof Error ? e.message : String(e)
 }

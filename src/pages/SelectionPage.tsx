@@ -23,6 +23,7 @@ export function SelectionPage() {
     const next = others.find((x) => x.video_id.localeCompare(value.video_id, 'es', { numeric: true }) > 0) ?? others[0]
     return { value, assignments: all.filter((a) => a.case_id === caseId), next: next?.case_id ?? null, left: queue.length, total }
   }, [id, caseId]))
+  if (state.data === null) return <main className="page"><Async state={state}>{() => null}</Async></main>
   return <Async state={state}>{(data) => <Editor key={data.value.case_id} {...data} />}</Async>
 }
 

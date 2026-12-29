@@ -27,6 +27,7 @@ function Loader({ id }: { id: string }) {
     if (!value) throw new Error('El caso no existe.')
     return { assignment, value }
   }, [id]))
+  if (state.data === null) return <main className="page"><Link to="/evaluaciones">← Mis evaluaciones</Link><Async state={state}>{() => null}</Async></main>
   // La clave descarta la evaluación abierta cuando cambia su revisión o su estado.
   return <Async state={state}>{({ assignment, value }) => <Prepared key={`${assignment.revision}/${assignment.status}/${value.selection_state}`} assignment={assignment} value={value} reload={state.reload} />}</Async>
 }

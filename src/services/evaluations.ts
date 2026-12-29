@@ -5,6 +5,7 @@ import { evaluationIdFor, type Assignment, type Case, type Evaluation, type User
 import { GUIDANCE_VERSION } from '../domain/tgmd3/guidance.ts'
 import { SCORING_VERSION } from '../domain/tgmd3/scoring.ts'
 import type { Transport } from '../state/draftStore.ts'
+import { withTimeout } from '../state/timeout.ts'
 import type { ActivityMeter } from '../state/activityMeter.ts'
 import { APP_VERSION } from '../version.ts'
 import { audit, eq, getOne, list, ref } from './refs.ts'
@@ -17,10 +18,13 @@ export const listMyEvaluations = (uid: string) => list<Evaluation>('evaluations'
 
 const opening = new Map<string, Promise<Evaluation>>()
 
-/** Abre la revisión vigente o la crea. Dos llamadas simultáneas comparten el resultado. */
+/**
+ * Abre la revisión vigente o la crea. Dos llamadas simultáneas comparten el resultado.
+ * Si vence el plazo, reintentar relee la asignación: si llegó a crearse, se abre la misma.
+ */
 export function openEvaluation(actor: UserProfile, a: Assignment, c: Case): Promise<Evaluation> {
   const id = evaluationIdFor(a.case_id, actor.uid, a.revision)
-  const running = opening.get(id) ?? createOrRead(actor, a, c).finally(() => opening.delete(id))
+  const running = opening.get(id) ?? withTimeout(createOrRead(actor, a, c), 30_000).finally(() => opening.delete(id))
   opening.set(id, running)
   return running
 }

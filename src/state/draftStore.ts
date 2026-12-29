@@ -9,6 +9,7 @@
 // - Si otra sesión cambió la misma casilla, no se sobrescribe: es un conflicto.
 import type { Decision, SlotKey } from '../domain/tgmd3/types.ts'
 import type { RecoveryStorage } from './recovery.ts'
+import { withTimeout } from './timeout.ts'
 
 export interface Draft {
   decisions: Partial<Record<SlotKey, Decision>>
@@ -290,13 +291,4 @@ export class DraftStore {
     this.snapshot = this.build()
     for (const listener of this.listeners) listener()
   }
-}
-
-class TimeoutError extends Error { readonly code = 'timeout' }
-
-function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new TimeoutError('El servidor tarda en responder.')), ms)
-    promise.then((v) => { clearTimeout(timer); resolve(v) }, (e) => { clearTimeout(timer); reject(e) })
-  })
 }

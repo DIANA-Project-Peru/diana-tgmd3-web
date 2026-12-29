@@ -451,3 +451,25 @@ test('G. Privacidad del recorrido completo', () => {
   const unexpected = all.flatMap((w) => w.errors).filter((e) => !/403|ERR_INTERNET_DISCONNECTED|ERR_NETWORK|HTTP error has no status|blob:invalido|ERR_FILE_NOT_FOUND|ERR_UPLOAD_FILE_CHANGED/.test(e))
   expect(unexpected).toEqual([])
 })
+
+test('Una lectura sin respuesta no deja la evaluación cargando para siempre', async ({ browser }) => {
+  const page = await session(browser, 'rater1')
+  await page.getByRole('button', { name: /^Todas \(/ }).click()
+  const link = page.getByRole('row').getByRole('link').first()
+  await expect(link).toBeVisible()
+  await page.clock.install()
+  // La conexión se corta: la petición sale y nunca recibe respuesta ni error.
+  const reads = '**/documents:batchGet*'
+  let lost = 0
+  await page.route(reads, () => { lost += 1 })
+  await link.click()
+  await expect(page.getByText('Cargando…')).toBeVisible()
+  await expect.poll(() => lost).toBeGreaterThan(0)
+  await page.clock.fastForward(21_000)
+  await expect(page.getByRole('alert')).toContainText('El servidor no respondió a tiempo')
+  await page.unroute(reads)
+  await page.getByRole('button', { name: 'Reintentar' }).click()
+  await expect(page.getByRole('alert')).toBeHidden()
+  await expect(page.locator('.work-top, .participant').first()).toBeVisible()
+  await page.context().close()
+})
