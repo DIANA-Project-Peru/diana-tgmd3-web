@@ -17,5 +17,5 @@ export function ProgressStrip({ data: { cases, assignments } }: { data: Campaign
     ['Incidencias', current.filter((a) => a.incident && a.status !== 'submitted').length],
     ['Listos para comparar', adjudicable(active, assignments).length],
   ]
-  return <dl className="facts">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+  return <dl className="facts">{facts.map(([k, v]) => <div key={k} className={k === 'Enviadas' ? 'key' : undefined}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
 }

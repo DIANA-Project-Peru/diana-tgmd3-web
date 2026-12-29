@@ -4,13 +4,13 @@ import { ASPECT_LABEL, SOURCE_LABEL, valueLabel } from '../domain/tgmd3/laterali
 /** Referencia lateral común del caso. Se muestra solo donde un criterio la necesita. */
 export function LateralityBadge({ laterality, aspects }: { laterality: Laterality; aspects: readonly LateralityAspect[] }) {
   if (aspects.length === 0) return null
-  const unresolved = aspects.some((a) => laterality[a] !== 'right' && laterality[a] !== 'left')
+  const open = (a: LateralityAspect) => laterality[a] !== 'right' && laterality[a] !== 'left'
   return (
-    <div className={`laterality${unresolved ? ' unresolved' : ''}`} data-testid="laterality">
+    <div className="laterality" data-testid="laterality">
       {aspects.map((a) => (
-        <span key={a} title={SOURCE_LABEL[laterality[`${a}_source`]]}>{ASPECT_LABEL[a]}: <b>{valueLabel(a, laterality[a])}</b></span>
+        <span key={a} className={open(a) ? 'open' : ''} title={SOURCE_LABEL[laterality[`${a}_source`]]}>{ASPECT_LABEL[a]}: <b>{valueLabel(a, laterality[a])}</b></span>
       ))}
-      {unresolved && <small>No la deduzca de una sola ejecución: siga el protocolo aprobado.</small>}
+      {aspects.some(open) && <details><summary>Protocolo</summary><p>No la deduzca de una sola ejecución: siga el protocolo aprobado.</p></details>}
     </div>
   )
 }

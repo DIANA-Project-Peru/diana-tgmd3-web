@@ -9,6 +9,8 @@ import { listUsers } from '../../services/users.ts'
 import { useLocalFiles } from '../../state/localFiles.ts'
 import { useProfile } from '../../state/session.ts'
 import { useAction, useAsync } from '../../state/useAsync.ts'
+import { Badge } from '../../ui/Badge.tsx'
+import { DataTable } from '../../ui/DataTable.tsx'
 import { ReasonDialog } from '../../ui/Dialog.tsx'
 import { FolderBar } from '../../ui/FolderBar.tsx'
 import { SubsetPicker } from '../../ui/SubsetPicker.tsx'
@@ -77,7 +79,7 @@ export function CasesTab({ data, reload, notify }: { data: CampaignData; reload:
             <button type="button" className="primary" disabled={!rater || chosen.size === 0 || action.busy} onClick={() => void assign()}>Asignar {chosen.size > 0 ? chosen.size : ''}</button>
             {users.data?.length === 0 && <span className="hint">No hay evaluadores habilitados. Un administrador puede invitarlos.</span>}
           </div>
-          <table className="data">
+          <DataTable>
             <thead><tr><th><span className="sr">Seleccionar</span></th><th>Participante</th><th>Segmentos</th><th>Intentos puntuables</th><th>Evaluadores</th><th /></tr></thead>
             <tbody>{active.map((c) => {
               const pending = pendingSkills(c.selection).length
@@ -87,7 +89,7 @@ export function CasesTab({ data, reload, notify }: { data: CampaignData; reload:
                   <td><input type="checkbox" aria-label={`Seleccionar ${c.video_id}`} checked={chosen.has(c.case_id)} onChange={(e) => { const next = new Set(chosen); if (e.target.checked) next.add(c.case_id); else next.delete(c.case_id); setChosen(next) }} /></td>
                   <td><b>{c.video_id}</b>{c.version > 1 && <small> · versión {c.version}</small>}{changed(c) && <><br /><small className="tone bad">El CSV de la carpeta es distinto al registrado</small></>}</td>
                   <td>{c.segments.length}</td>
-                  <td>{c.selection_state === 'pending' ? <span className="tone wait">Por elegir en {pending} {pending === 1 ? 'habilidad' : 'habilidades'}</span> : SOURCE[c.selection_source!]}</td>
+                  <td>{c.selection_state === 'pending' ? <Badge tone="wait">Por elegir en {pending} {pending === 1 ? 'habilidad' : 'habilidades'}</Badge> : SOURCE[c.selection_source!]}</td>
                   <td>{own.map((a) => a.rater_code).join(', ') || '—'}</td>
                   <td className="right">
                     {!c.started && <Link className="button" to={`/campanas/${campaign.campaign_id}/intentos/${c.case_id}`}>{c.selection_state === 'pending' ? 'Elegir intentos' : 'Cambiar intentos'}</Link>}
@@ -96,11 +98,11 @@ export function CasesTab({ data, reload, notify }: { data: CampaignData; reload:
                 </tr>
               )
             })}</tbody>
-          </table>
+          </DataTable>
           {cases.length > active.length && <details><summary>{cases.length - active.length} versiones sustituidas</summary><ul>{cases.filter((c) => c.status === 'superseded').map((c) => <li key={c.case_id}>{c.video_id}, versión {c.version} → versión {byVideo.get(c.video_id)?.version}</li>)}</ul></details>}
         </>
       )}
-      {active.length === 0 && fresh.length === 0 && <p className="muted">Abra una carpeta con pares MP4 y CSV para registrar participantes.</p>}
+      {active.length === 0 && fresh.length === 0 && <div className="notice"><h3>Todavía no hay participantes</h3><p>Abra una carpeta con pares MP4 y CSV para registrarlos.</p></div>}
       {replacing && (
         <ReasonDialog title={`Versión nueva de ${replacing.video_id}`} confirm="Crear versión nueva" busy={action.busy} error={action.error} onClose={() => setReplacing(null)} onConfirm={(reason) => void replace(replacing, reason)}
           description={`${changed(replacing) ? 'Usará el CSV de la carpeta abierta.' : 'Usará la misma segmentación. Tendrá que volver a elegir los intentos no automáticos; la lateralidad se copia.'} Los evaluadores vigentes empezarán de cero en la versión nueva: sus respuestas anteriores se conservan, pero no se copian.`} />

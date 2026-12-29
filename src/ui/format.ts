@@ -37,3 +37,10 @@ export const SHORT_SKILL: Record<SkillId, string> = {
   strike_two_hands: 'Golpe 2 manos', strike_one_hand: 'Golpe 1 mano', dribble_one_hand: 'Bote', catch_two_hands: 'Recepción', kick: 'Patear',
   overhand_throw: 'Lanz. encima', underhand_throw: 'Lanz. debajo',
 }
+
+/** Nombres de la lista ampliada. */
+export const NAV_SKILL: Record<SkillId, string> = {
+  run: 'Carrera', gallop: 'Galope', hop: 'Salto en un pie', skip: 'Skip', horizontal_jump: 'Salto horizontal', slide: 'Desplazamiento lateral',
+  strike_two_hands: 'Golpe con dos manos', strike_one_hand: 'Golpe con una mano', dribble_one_hand: 'Bote', catch_two_hands: 'Recepción', kick: 'Patear',
+  overhand_throw: 'Lanzamiento superior', underhand_throw: 'Lanzamiento inferior',
+}

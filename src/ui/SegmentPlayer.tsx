@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useImperativeHandle, useRef, useState, type PointerEvent, type Ref } from 'react'
 import { formatTime } from './format.ts'
+import { Icon } from './Icon.tsx'
 
 export const SPEEDS = [0.1, 0.25, 0.5, 0.75, 1, 1.25, 1.5] as const
 const MARGINS = [0, 0.25, 0.5, 1] as const
 const ZOOMS = [1, 1.5, 2, 3] as const
+const seconds = (value: number) => `${value.toFixed(2).replace('.', ',').replace('-', '−')} s`
 
 export interface PlayerHandle {
   toggle(): void
@@ -18,6 +20,8 @@ export interface PlayerHandle {
 }
 
 export interface PlayerSegment { id: string; start: number; end: number; label: string }
+/** Instante anotado como evidencia, en segundos del video original. */
+export interface PlayerMark { time: number; text: string; label: string; active: boolean }
 
 interface Props {
   file: File
@@ -26,6 +30,10 @@ interface Props {
   onDuration?: (seconds: number) => void
   /** El archivo dejó de poder leerse o decodificarse. */
   onFailure?: () => void
+  marks?: readonly PlayerMark[]
+  /** Oculta los paneles laterales para dar más superficie al video. */
+  wide?: boolean
+  onWide?: () => void
   ref?: Ref<PlayerHandle>
 }
 
@@ -34,7 +42,7 @@ interface Props {
  * local (blob:) y se libera al cambiar de video. El paso por fotograma es
  * aproximado: HTMLVideoElement no garantiza precisión exacta.
  */
-export function SegmentPlayer({ file, fps, segment, onDuration, onFailure, ref }: Props) {
+export function SegmentPlayer({ file, fps, segment, onDuration, onFailure, marks = [], wide, onWide, ref }: Props) {
   const video = useRef<HTMLVideoElement>(null)
   const frame = useRef<HTMLDivElement>(null)
   /** Inicio del último fotograma presentado, o del pedido si el salto está en curso. */
@@ -50,6 +58,8 @@ export function SegmentPlayer({ file, fps, segment, onDuration, onFailure, ref }
   const [zoom, setZoom] = useState(1)
   const [pan, setPan] = useState({ x: 0, y: 0 })
   const [muted, setMuted] = useState(true)
+  /** Tiempo bajo el puntero, para saber adónde irá el clic. */
+  const [hover, setHover] = useState<number | null>(null)
   const [position, setPosition] = useState(segment.start)
   const rate = fps ?? 30
   const from = Math.max(0, segment.start - margin)
@@ -174,6 +184,7 @@ export function SegmentPlayer({ file, fps, segment, onDuration, onFailure, ref }
   }
 
   const length = Math.max(0.001, to - from)
+  const near = (t: number, edge: number) => Math.abs(t - edge) / length < 0.08
   const percent = (t: number) => `${Math.min(100, Math.max(0, ((t - from) / length) * 100))}%`
 
   return (
@@ -200,39 +211,56 @@ export function SegmentPlayer({ file, fps, segment, onDuration, onFailure, ref }
         <span className="player-tag">{segment.label}</span>
       </div>
       <div className="player-bar">
-        <div className="scrub">
-          {margin > 0 && <span className="scrub-core" style={{ left: percent(segment.start), right: `calc(100% - ${percent(segment.end)})` }} />}
+        <div
+          className="timeline" onPointerLeave={() => setHover(null)}
+          onPointerMove={(e) => { const box = e.currentTarget.getBoundingClientRect(); setHover(from + Math.min(1, Math.max(0, (e.clientX - box.left - 7) / (box.width - 14))) * length) }}
+        >
+          <div className="timeline-track">
+            <div className="timeline-core" style={{ left: percent(segment.start), right: `calc(100% - ${percent(segment.end)})` }} />
+            <div className="timeline-played" style={{ left: percent(segment.start), width: `calc(${percent(Math.min(position, segment.end))} - ${percent(segment.start)})` }} />
+          </div>
+          {hover !== null && <output style={{ left: `calc(7px + (100% - 14px) * ${(hover - from) / length})` }}>{seconds(hover - segment.start)}</output>}
           <input
             type="range" min={from} max={to} step={0.001} value={Math.min(to, Math.max(from, position))} aria-label="Posición en el segmento"
             aria-valuetext={`${(position - segment.start).toFixed(2)} segundos`} onChange={(e) => seek(Number(e.target.value))}
           />
         </div>
+        <div className="timeline-marks">
+          {/* Con una marca encima, el rótulo del extremo sobra. */}
+          {!marks.some((m) => near(m.time, segment.start)) && <span style={{ left: percent(segment.start) }}>Inicio</span>}
+          {!marks.some((m) => near(m.time, segment.end)) && <span style={{ left: percent(segment.end) }}>Fin</span>}
+          {marks.map((m) => <button key={m.label} type="button" className={m.active ? 'active' : ''} style={{ left: percent(m.time) }} aria-label={`Ir al instante de ${m.label}`} title={`${m.label}: ${seconds(m.time - segment.start)}`} onClick={() => { video.current?.pause(); seek(m.time) }}>{m.text}</button>)}
+        </div>
         <div className="player-row">
-          <button type="button" className="primary play" onClick={toggle}>{playing ? 'Pausar' : 'Reproducir'}</button>
-          <button type="button" onClick={() => { seek(from); play() }} title="Reiniciar el intento (R)">Reiniciar</button>
-          <span className="group" role="group" aria-label="Avance">
-            <button type="button" onClick={() => seek((video.current?.currentTime ?? from) - 0.5)} title="Retroceder 0,5 s (←)">−0,5 s</button>
-            <button type="button" onClick={() => step(-1)} title="Fotograma anterior, aproximado (,)">−1 f</button>
-            <button type="button" onClick={() => step(1)} title="Fotograma siguiente, aproximado (.)">+1 f</button>
-            <button type="button" onClick={() => seek((video.current?.currentTime ?? from) + 0.5)} title="Avanzar 0,5 s (→)">+0,5 s</button>
-          </span>
-          <button type="button" aria-pressed={loop} onClick={() => setLoop(!loop)} title="Repetir en bucle (L)">Bucle</button>
-          <label>Velocidad
-            <select value={speed} onChange={(e) => setSpeed(Number(e.target.value))}>{SPEEDS.map((s) => <option key={s} value={s}>{s.toFixed(2).replace('.', ',')}×</option>)}</select>
-          </label>
-          <label title="Muestra contexto antes y después sin cambiar las marcas">Margen
+          <span className="player-clock"><output data-testid="position">{seconds(margin === 0 ? Math.max(0, position - segment.start) : position - segment.start)}</output><span className="of">de {seconds(segment.end - segment.start)}</span></span>
+          <div className="transport push" role="group" aria-label="Reproducción">
+            <button type="button" className="icon-only" onClick={() => { seek(from); play() }} aria-label="Reiniciar el intento" title="Reiniciar el intento (R)"><Icon name="restart" /></button>
+            <button type="button" onClick={() => seek((video.current?.currentTime ?? from) - 0.5)} aria-label="Retroceder medio segundo" title="Retroceder 0,5 s (←)"><Icon name="back" /><span className="jump">0,5 s</span></button>
+            <button type="button" className="icon-only" onClick={() => step(-1)} aria-label="Fotograma anterior" title="Fotograma anterior, aproximado (,)"><Icon name="frameBack" /></button>
+            <button type="button" className="primary play" onClick={toggle} title={`${playing ? 'Pausar' : 'Reproducir'} (Espacio)`}><Icon name={playing ? 'pause' : 'play'} /><span className="word">{playing ? 'Pausar' : 'Reproducir'}</span></button>
+            <button type="button" className="icon-only" onClick={() => step(1)} aria-label="Fotograma siguiente" title="Fotograma siguiente, aproximado (.)"><Icon name="frameForward" /></button>
+            <button type="button" onClick={() => seek((video.current?.currentTime ?? from) + 0.5)} aria-label="Avanzar medio segundo" title="Avanzar 0,5 s (→)"><span className="jump">0,5 s</span><Icon name="forward" /></button>
+          </div>
+          <div className="transport push">
+            <button type="button" aria-pressed={loop} onClick={() => setLoop(!loop)} title="Repetir en bucle (L)"><Icon name="loop" /><span className="long">Bucle</span></button>
+            <label title="Velocidad (− / +)"><Icon name="speed" /><span className="sr">Velocidad</span>
+              <select value={speed} onChange={(e) => setSpeed(Number(e.target.value))}>{SPEEDS.map((s) => <option key={s} value={s}>{String(s).replace('.', ',')}×</option>)}</select>
+            </label>
+          </div>
+        </div>
+        <div className="player-row secondary">
+          <label title="Muestra contexto antes y después sin cambiar las marcas"><Icon name="timeline" />Margen
             <select value={margin} onChange={(e) => setMargin(Number(e.target.value))}>{MARGINS.map((m) => <option key={m} value={m}>{m === 0 ? 'Sin margen' : `±${String(m).replace('.', ',')} s`}</option>)}</select>
           </label>
-          <label>Zoom
+          <label title="Con zoom, arrastre la imagen para moverla"><Icon name="zoom" />Zoom
             <select value={zoom} onChange={(e) => { setZoom(Number(e.target.value)); setPan({ x: 0, y: 0 }) }}>{ZOOMS.map((z) => <option key={z} value={z}>{String(z).replace('.', ',')}×</option>)}</select>
           </label>
-          <button type="button" aria-pressed={!muted} onClick={() => setMuted(!muted)}>Sonido</button>
-          <button type="button" onClick={toggleFullscreen} title="Pantalla completa (F)">Pantalla completa</button>
-        </div>
-        <div className="player-times">
-          <output data-testid="position">{(margin === 0 ? Math.max(0, position - segment.start) : position - segment.start).toFixed(2).replace('.', ',')} s</output>
-          <span>de {(segment.end - segment.start).toFixed(2).replace('.', ',')} s</span>
-          <span className="right">En el video: {formatTime(segment.start)} – {formatTime(segment.end)}</span>
+          <span className="player-times"><span className="right">En el video: {formatTime(segment.start)} – {formatTime(segment.end)}</span></span>
+          <div className="transport push">
+            <button type="button" className="icon-only" aria-pressed={!muted} onClick={() => setMuted(!muted)} aria-label="Sonido" title={muted ? 'Activar el sonido' : 'Silenciar'}><Icon name={muted ? 'mute' : 'sound'} /></button>
+            {onWide && <button type="button" aria-pressed={wide} onClick={onWide} title="Ocultar la lista para ampliar el video (V)"><Icon name="widen" />{wide ? 'Reducir' : 'Ampliar'}</button>}
+            <button type="button" className="icon-only" onClick={toggleFullscreen} aria-label="Pantalla completa" title="Pantalla completa (F)"><Icon name="fullscreen" /></button>
+          </div>
         </div>
       </div>
     </div>

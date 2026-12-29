@@ -4,7 +4,10 @@ import { inviteUser, listUsers, resendInvite, updateUser, writeProfile } from '.
 import { useProfile } from '../state/session.ts'
 import { useAction, useAsync } from '../state/useAsync.ts'
 import { Async } from '../ui/Async.tsx'
+import { Badge } from '../ui/Badge.tsx'
+import { DataTable } from '../ui/DataTable.tsx'
 import { Dialog } from '../ui/Dialog.tsx'
+import { SearchField } from '../ui/SearchField.tsx'
 
 const CODE = '[A-Za-z0-9_\\-]{2,20}'
 
@@ -14,34 +17,48 @@ export function UsersPage() {
   const action = useAction()
   const [adding, setAdding] = useState(false)
   const [message, setMessage] = useState('')
+  const [search, setSearch] = useState('')
+  const [role, setRole] = useState<Role | ''>('')
+  const [access, setAccess] = useState<'all' | UserProfile['status']>('all')
   const change = (user: UserProfile, changes: Parameters<typeof updateUser>[2]) => void action.run(async () => { await updateUser(me, user, changes); await state.reload() })
   return (
     <main className="page">
-      <div className="page-head"><h1>Usuarios</h1><button type="button" className="primary" onClick={() => { setMessage(''); action.clear(); setAdding(true) }}>Invitar usuario</button></div>
-      {message && <p className="notice" role="status">{message}</p>}
+      <div className="page-head"><div><h1>Usuarios</h1><p>Las cuentas se crean por invitación. Cada persona elige su contraseña desde un correo.</p></div><button type="button" className="primary" onClick={() => { setMessage(''); action.clear(); setAdding(true) }}>Invitar usuario</button></div>
+      {message && <p className="notice done" role="status">{message}</p>}
       {action.error && !adding && <p role="alert">{action.error}</p>}
-      <Async state={state}>{(users) => (
+      <Async state={state}>{(users) => {
+        const text = search.trim().toLowerCase()
+        const matching = users.filter((u) => (!role || u.role === role) && `${u.code} ${u.display_name} ${u.email}`.toLowerCase().includes(text))
+        const count = (k: typeof access) => (k === 'all' ? matching : matching.filter((u) => u.status === k)).length
+        const rows = access === 'all' ? matching : matching.filter((u) => u.status === access)
+        return (
         <>
-          <table className="data">
+          <div className="filters">
+            <div className="field grow">Buscar<SearchField label="Buscar usuario" placeholder="Código, persona o dirección" value={search} onChange={setSearch} /></div>
+            <label className="field">Filtrar por rol<select value={role} onChange={(e) => setRole(e.target.value as Role | '')}><option value="">Todos los roles</option>{ROLES.map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}</select></label>
+          </div>
+          <div className="chips" role="group" aria-label="Acceso">{([['all', 'Todos'], ['active', 'Con acceso'], ['disabled', 'Sin acceso']] as const).map(([k, label]) => <button key={k} type="button" aria-pressed={access === k} onClick={() => setAccess(k)}>{label} ({count(k)})</button>)}</div>
+          <DataTable>
             <thead><tr><th>Código</th><th>Nombre</th><th>Correo</th><th>Rol</th><th>Acceso</th><th /></tr></thead>
-            <tbody>{users.map((u) => (
+            <tbody>{rows.map((u) => (
               <tr key={u.uid}>
-                <td><b>{u.code}</b></td><td>{u.display_name}</td><td>{u.email}</td>
+                <td><b>{u.code}</b></td><td>{u.display_name}{u.uid === me.uid && <small> · usted</small>}</td><td>{u.email}</td>
                 <td>{u.uid === me.uid ? ROLE_LABEL[u.role] : (
                   <select aria-label={`Rol de ${u.code}`} value={u.role} disabled={action.busy} onChange={(e) => { const role = e.target.value as Role; if (window.confirm(`¿Cambiar el rol de ${u.code} a ${ROLE_LABEL[role]}?`)) change(u, { role }) }}>{ROLES.map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}</select>
                 )}</td>
-                <td>{u.status === 'active' ? 'Habilitado' : 'Deshabilitado'}</td>
+                <td><Badge tone={u.status === 'active' ? 'ok' : 'pending'}>{u.status === 'active' ? 'Habilitado' : 'Deshabilitado'}</Badge></td>
                 <td className="right">
                   <button type="button" disabled={action.busy} onClick={() => void action.run(() => resendInvite(u.email)).then((ok) => { if (ok) setMessage(`Se envió a ${u.email} un correo para elegir contraseña.`) })}>Enviar correo de acceso</button>
                   {u.uid !== me.uid && <button type="button" disabled={action.busy} onClick={() => { if (window.confirm(u.status === 'active' ? `¿Deshabilitar a ${u.code}? Dejará de poder leer y guardar de inmediato. Sus evaluaciones se conservan.` : `¿Habilitar a ${u.code}?`)) change(u, { status: u.status === 'active' ? 'disabled' : 'active' }) }}>{u.status === 'active' ? 'Deshabilitar' : 'Habilitar'}</button>}
                 </td>
               </tr>
-            ))}</tbody>
-          </table>
+            ))}{rows.length === 0 && <tr><td colSpan={6} className="muted">Ningún usuario coincide con los filtros.</td></tr>}</tbody>
+          </DataTable>
           <p className="hint">El código identifica al usuario en las exportaciones. No dé el rol de supervisor o adjudicador a quien aún evalúa: esos roles leen evaluaciones enviadas.</p>
           {adding && <Invite taken={users.map((u) => u.code.toLowerCase())} onClose={() => setAdding(false)} onDone={(text) => { setAdding(false); setMessage(text); void state.reload() }} />}
         </>
-      )}</Async>
+        )
+      }}</Async>
     </main>
   )
 }

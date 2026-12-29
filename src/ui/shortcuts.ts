@@ -5,6 +5,7 @@ export const SHORTCUTS: [string, string][] = [
   ['R', 'Reiniciar el intento'],
   ['L', 'Activar o desactivar el bucle'],
   ['− / +', 'Reducir o aumentar la velocidad'],
+  ['V', 'Ampliar el video, ocultando la lista'],
   ['F', 'Pantalla completa'],
   ['A / D', 'Intento 1 / Intento 2'],
   ['↑ / ↓', 'Criterio anterior o siguiente'],

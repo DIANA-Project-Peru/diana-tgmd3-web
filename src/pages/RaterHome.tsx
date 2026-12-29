@@ -6,10 +6,19 @@ import { useLocalFiles } from '../state/localFiles.ts'
 import { useProfile } from '../state/session.ts'
 import { useAsync } from '../state/useAsync.ts'
 import { Async } from '../ui/Async.tsx'
+import { Badge, StatusBadge, type Tone } from '../ui/Badge.tsx'
+import { DataTable } from '../ui/DataTable.tsx'
+import { EmptyState } from '../ui/EmptyState.tsx'
 import { FolderBar } from '../ui/FolderBar.tsx'
+import { SearchField } from '../ui/SearchField.tsx'
 
-const STATUS: Record<Assignment['status'], string> = { assigned: 'Sin empezar', in_progress: 'En progreso', submitted: 'Enviada', reopened: 'Reabierta', withdrawn: 'Retirada' }
-type Filter = 'pending' | 'submitted' | 'all'
+const FILTERS = {
+  all: ['Todas', () => true],
+  pending: ['Por hacer', (a) => a.status !== 'submitted'],
+  in_progress: ['En progreso', (a) => a.status === 'in_progress'],
+  submitted: ['Enviadas', (a) => a.status === 'submitted'],
+} satisfies Record<string, [string, (a: Assignment) => boolean]>
+type Filter = keyof typeof FILTERS
 
 export function RaterHome() {
   const { uid } = useProfile()
@@ -17,54 +26,62 @@ export function RaterHome() {
   const { find, items, cachedHash } = useLocalFiles()
   const [filter, setFilter] = useState<Filter>('pending')
   const [search, setSearch] = useState('')
+  const [campaign, setCampaign] = useState('')
 
-  const local = (a: Assignment): [string, 'ok' | 'wait' | 'bad'] => {
+  const local = (a: Assignment): [string, Tone] => {
     const item = find(a.video_id)
-    if (!item) return [items.length === 0 ? 'Carpeta sin abrir' : 'No está en la carpeta', 'wait']
+    if (!item) return [items.length === 0 ? 'Carpeta sin abrir' : 'No está en la carpeta', items.length === 0 ? 'pending' : 'wait']
     if (!item.ready) return ['Archivos con incidencias', 'bad']
     if (item.csvSha256 !== a.csv_sha256) return ['CSV distinto al registrado', 'bad']
     const hash = cachedHash(item)
     if (hash) return hash === a.video_sha256 ? ['Video verificado', 'ok'] : ['Video distinto al registrado', 'bad']
-    return ['Encontrados', 'ok']
+    return ['Archivos encontrados', 'info']
   }
+
+  const valid = (state.data ?? []).filter((a) => a.status !== 'withdrawn')
+  const pending = valid.filter(FILTERS.pending[1])
+  const next = pending.find((a) => a.status === 'in_progress') ?? pending.find((a) => ['ok', 'info'].includes(local(a)[1]))
+  const available = valid.filter((a) => find(a.video_id)?.ready).length
+  const campaigns = [...new Set(valid.map((a) => a.campaign_id))].sort()
 
   return (
     <main className="page">
-      <h1>Mis evaluaciones</h1>
+      <div className="page-head">
+        <div><h1>Mis evaluaciones</h1>
+          {state.data !== null && valid.length > 0 && <p>{valid.length} {valid.length === 1 ? 'participante asignado' : 'participantes asignados'} · {pending.length} por hacer{items.length > 0 ? ` · ${available} con sus archivos en este equipo` : ''}</p>}</div>
+        {next && <Link className="button primary" to={`/evaluar/${next.assignment_id}`}>{next.status === 'in_progress' ? `Continuar con ${next.video_id}` : `Empezar con ${next.video_id}`}</Link>}
+      </div>
       <FolderBar />
-      <Async state={state}>{(all) => {
-        const valid = all.filter((a) => a.status !== 'withdrawn')
-        const pending = valid.filter((a) => a.status !== 'submitted')
-        const rows = (filter === 'all' ? valid : filter === 'pending' ? pending : valid.filter((a) => a.status === 'submitted')).filter((a) => a.video_id.toLowerCase().includes(search.trim().toLowerCase()))
-        const next = pending.find((a) => a.status === 'in_progress') ?? pending.find((a) => local(a)[1] === 'ok')
-        if (valid.length === 0) return <div className="notice"><strong>Todavía no tiene evaluaciones asignadas</strong><p>Cuando un supervisor le asigne participantes, aparecerán aquí.</p><button type="button" onClick={() => void state.reload()}>Actualizar</button></div>
+      <Async state={state}>{() => {
+        if (valid.length === 0) return <EmptyState title="Todavía no tiene evaluaciones asignadas" action={<button type="button" onClick={() => void state.reload()}>Actualizar</button>}>Cuando un supervisor le asigne participantes, aparecerán aquí.</EmptyState>
+        const matching = valid.filter((a) => (!campaign || a.campaign_id === campaign) && a.video_id.toLowerCase().includes(search.trim().toLowerCase()))
+        const rows = matching.filter(FILTERS[filter][1])
         return (
           <>
-            <div className="toolbar">
-              <div className="tabs" role="group" aria-label="Mostrar">
-                {([['pending', `Por hacer (${pending.length})`], ['submitted', `Enviadas (${valid.length - pending.length})`], ['all', `Todas (${valid.length})`]] as [Filter, string][]).map(([k, label]) => <button key={k} type="button" aria-pressed={filter === k} onClick={() => setFilter(k)}>{label}</button>)}
-              </div>
-              <input type="search" placeholder="Buscar participante" aria-label="Buscar participante" value={search} onChange={(e) => setSearch(e.target.value)} />
+            <div className="filters">
+              <div className="field grow">Participante<SearchField label="Buscar participante" value={search} onChange={setSearch} /></div>
+              {campaigns.length > 1 && <label className="field">Campaña<select value={campaign} onChange={(e) => setCampaign(e.target.value)}><option value="">Todas las campañas</option>{campaigns.map((c) => <option key={c}>{c}</option>)}</select></label>}
               <button type="button" onClick={() => void state.reload()}>Actualizar</button>
-              <span className="spacer" />
-              {next && <Link className="button primary" to={`/evaluar/${next.assignment_id}`}>{next.status === 'in_progress' ? `Continuar con ${next.video_id}` : `Empezar con ${next.video_id}`}</Link>}
             </div>
-            <table className="data">
-              <thead><tr><th>Participante</th><th>Evaluación</th><th>Avance</th><th>Archivos en este equipo</th><th /></tr></thead>
+            <div className="chips" role="group" aria-label="Mostrar">
+              {(Object.keys(FILTERS) as Filter[]).map((k) => <button key={k} type="button" aria-pressed={filter === k} onClick={() => setFilter(k)}>{FILTERS[k][0]} ({matching.filter(FILTERS[k][1]).length})</button>)}
+            </div>
+            <DataTable>
+              <thead><tr><th>Participante</th><th>Campaña</th><th>Estado</th><th>Progreso</th><th>Archivos en este equipo</th><th /></tr></thead>
               <tbody>{rows.map((a) => {
                 const [text, tone] = local(a)
                 return (
                   <tr key={a.assignment_id}>
-                    <td><b>{a.video_id}</b><br /><small className="muted">{a.campaign_id}</small></td>
-                    <td>{STATUS[a.status]}{a.status === 'reopened' && <><br /><small>{a.reopen_reason}</small></>}{a.incident && <><br /><small>Incidencia informada</small></>}</td>
-                    <td>{a.status === 'assigned' ? '—' : <><progress max={Math.max(1, a.required)} value={a.decided} aria-label={`Avance de ${a.video_id}`} /> {a.decided}/{a.required}</>}</td>
-                    <td><span className={`tone ${tone}`}>{text}</span></td>
-                    <td className="right"><Link className="button" to={`/evaluar/${a.assignment_id}`}>{a.status === 'submitted' ? 'Ver' : a.status === 'in_progress' ? 'Continuar' : 'Evaluar'}</Link></td>
+                    <td><b>{a.video_id}</b></td><td>{a.campaign_id}</td>
+                    <td><StatusBadge status={a.status} />{a.status === 'reopened' && <><br /><small>{a.reopen_reason}</small></>}{a.incident && <><br /><small>Incidencia informada</small></>}</td>
+                    <td>{a.status === 'assigned' ? <span className="muted">—</span> : <span className="meter"><span>{a.decided} de {a.required} decisiones</span><progress max={Math.max(1, a.required)} value={a.decided} aria-label={`Avance de ${a.video_id}`} /></span>}</td>
+                    <td><Badge tone={tone}>{text}</Badge></td>
+                    <td className="right"><Link className={`button${a.status === 'submitted' ? '' : ' primary'}`} to={`/evaluar/${a.assignment_id}`}>{a.status === 'submitted' ? 'Ver' : a.status === 'in_progress' ? 'Continuar' : 'Evaluar'}</Link></td>
                   </tr>
                 )
-              })}</tbody>
-            </table>
-            {rows.length === 0 && <p className="muted">No hay participantes en esta lista.</p>}
+              })}{rows.length === 0 && <tr><td colSpan={6} className="muted">No hay participantes en esta lista.</td></tr>}</tbody>
+            </DataTable>
+            <p className="hint">El progreso cuenta decisiones registradas, no puntajes.</p>
           </>
         )
       }}</Async>

@@ -1,0 +1,34 @@
+/* Fuentes alojadas en el proyecto (licencia OFL en ./fonts): sin Google Fonts. */
+@font-face { font-family: 'Inter'; src: url('./fonts/inter-latin-wght-normal.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: 'Poppins'; src: url('./fonts/poppins-latin-600-normal.woff2') format('woff2'); font-weight: 600; font-display: swap; }
+@font-face { font-family: 'Poppins'; src: url('./fonts/poppins-latin-700-normal.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+
+:root { font-family: var(--diana-font); font-size: var(--diana-text-md); line-height: 1.5; color: var(--diana-ink); background: var(--diana-canvas); color-scheme: light; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; }
+h1, h2, h3, h4 { margin: 0; line-height: 1.25; }
+h1 { font: 600 var(--diana-text-title) / 1.2 var(--diana-font-brand); letter-spacing: -0.6px; }
+h1 small { font: 400 16px var(--diana-font); letter-spacing: 0; color: var(--diana-muted); margin-left: 8px; }
+h2 { font: 600 var(--diana-text-section) / 1.25 var(--diana-font-brand); letter-spacing: -0.3px; }
+h3 { font-size: var(--diana-text-lg); font-weight: 650; }
+p { margin: 0 0 10px; }
+ul { margin: 0; padding-left: 18px; }
+b, strong { font-weight: 680; }
+a { color: var(--diana-primary); font-weight: 600; text-decoration: none; }
+a:hover { text-decoration: underline; }
+small { font-size: var(--diana-text-xs); }
+button, .button, input, select, textarea { font: inherit; color: inherit; }
+kbd { display: inline-block; border: 1px solid var(--diana-border-strong); border-bottom-width: 2px; border-radius: 6px; padding: 0 6px; background: var(--diana-canvas); font: 600 0.85em var(--diana-font); }
+code { font: 12px var(--diana-font-mono); overflow-wrap: anywhere; }
+summary { cursor: pointer; font-weight: 600; color: var(--diana-primary); }
+fieldset { border: 1px solid var(--diana-border); border-radius: var(--diana-radius-md); margin: 0 0 12px; padding: 8px 14px 10px; }
+legend { font-weight: 600; padding: 0 6px; }
+:focus-visible { outline: 3px solid var(--diana-focus); outline-offset: 2px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.muted, .hint { color: var(--diana-muted); }
+.hint { font-size: var(--diana-text-sm); }
+[role='alert'] { color: var(--diana-danger); }
+.spacer { flex: 1; }
+.icon { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.icon.solid { fill: currentColor; }
+@media (prefers-reduced-motion: no-preference) { button, .button, a { transition: background-color 0.15s, border-color 0.15s, color 0.15s; } }

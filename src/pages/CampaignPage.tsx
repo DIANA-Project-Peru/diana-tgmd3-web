@@ -8,6 +8,8 @@ import { listAudit } from '../services/adjudications.ts'
 import { useProfile } from '../state/session.ts'
 import { useAction, useAsync } from '../state/useAsync.ts'
 import { Async } from '../ui/Async.tsx'
+import { Badge } from '../ui/Badge.tsx'
+import { DataTable } from '../ui/DataTable.tsx'
 import { formatDate } from '../ui/format.ts'
 import { AssignmentsTab } from './campaign/AssignmentsTab.tsx'
 import { CasesTab } from './campaign/CasesTab.tsx'
@@ -42,7 +44,7 @@ export function CampaignPage() {
       <Async state={state}>{(data) => (
         <>
           <div className="page-head">
-            <h1>{data.campaign.campaign_id} <small>{data.campaign.name}{data.campaign.status === 'closed' ? ' · cerrada' : ''}</small></h1>
+            <div><h1>{data.campaign.campaign_id}<small>{data.campaign.name}</small><Badge tone={data.campaign.status === 'active' ? 'progress' : 'pending'}>{data.campaign.status === 'active' ? 'Activa' : 'Cerrada'}</Badge></h1></div>
             <div className="actions">
               <button type="button" onClick={() => void state.reload()}>Actualizar</button>
               {manages && <button type="button" disabled={action.busy} onClick={() => { const closing = data.campaign.status === 'active'; if (!closing || window.confirm('Una campaña cerrada no admite participantes nuevos. Las evaluaciones en curso continúan. ¿Cerrarla?')) void action.run(async () => { await updateCampaign(id, { status: closing ? 'closed' : 'active' }); await state.reload() }) }}>{data.campaign.status === 'active' ? 'Cerrar campaña' : 'Reabrir campaña'}</button>}
@@ -50,8 +52,8 @@ export function CampaignPage() {
           </div>
           {action.error && <p role="alert">{action.error}</p>}
           <ProgressStrip data={data} />
-          {available.length > 1 && <div className="tabs" role="group" aria-label="Secciones">{available.map((t) => <button key={t} type="button" aria-pressed={t === tab} onClick={() => { setNotice(''); setParams({ ver: t }) }}>{TABS[t]}</button>)}</div>}
-          {notice && <p className="notice" role="status">{notice}</p>}
+          {available.length > 1 && <div className="sections" role="group" aria-label="Secciones">{available.map((t) => <button key={t} type="button" aria-pressed={t === tab} onClick={() => { setNotice(''); setParams({ ver: t }) }}>{TABS[t]}</button>)}</div>}
+          {notice && <p className="notice done" role="status">{notice}</p>}
           {tab === 'casos' && <CasesTab data={data} reload={state.reload} notify={setNotice} />}
           {tab === 'preparacion' && <PreparationTab data={data} reload={state.reload} />}
           {tab === 'asignaciones' && <AssignmentsTab data={data} reload={state.reload} />}
@@ -74,10 +76,10 @@ function AuditTab({ campaignId }: { campaignId: string }) {
   const time = (value: unknown) => (value as { toMillis(): number }).toMillis()
   return (
     <Async state={state}>{(rows) => rows.length === 0 ? <p className="muted">Todavía no hay operaciones registradas.</p> : (
-      <table className="data">
+      <DataTable>
         <thead><tr><th>Fecha</th><th>Operación</th><th>Documento</th><th>Motivo o detalle</th></tr></thead>
         <tbody>{[...rows].sort((a, b) => time(b.at) - time(a.at)).map((e) => <tr key={`${e.target}/${e.type}/${time(e.at)}`}><td>{formatDate(e.at)}</td><td>{AUDIT_LABEL[e.type] ?? e.type}</td><td><code>{e.target.split('/')[1]}</code></td><td>{e.detail}</td></tr>)}</tbody>
-      </table>
+      </DataTable>
     )}</Async>
   )
 }

@@ -4,8 +4,10 @@ import type { SkillId } from '../domain/tgmd3/types.ts'
 import { DISCARD_ROLE_LABEL, type Case, type DiscardRole, type SelectionMap, type SkillSelection } from '../domain/model.ts'
 import { checkDuration } from '../domain/segmentation/index.ts'
 import { decisionsNeeded, segmentsOf, selectionErrors } from '../domain/cases/selection.ts'
-import { formatTime, SHORT_SKILL } from './format.ts'
+import { useCompactNav } from '../state/navPreference.ts'
+import { formatTime } from './format.ts'
 import { SegmentPlayer, type PlayerHandle } from './SegmentPlayer.tsx'
+import { SkillNavigator } from './SkillNavigator.tsx'
 
 interface Props { value: Case; file: File; busy: boolean; error: string | null; onConfirm: (selection: SelectionMap) => void; confirmLabel?: string }
 
@@ -21,6 +23,9 @@ export function SelectionEditor({ value: c, file, busy, error, onConfirm, confir
   const own = segmentsOf(c.segments, skillId)
   const [viewed, setViewed] = useState<string | null>(null)
   const player = useRef<PlayerHandle>(null)
+  const [compact, toggleCompact] = useCompactNav()
+  const [wide, setWide] = useState(false)
+  const view = (id: string) => { if (id === segment?.id) player.current?.restart(); else setViewed(id) }
   /** Los tiempos deben caber en el video también al elegir, no solo al evaluar. */
   const [timing, setTiming] = useState<string | null>(null)
   const current = selection[skillId]
@@ -42,31 +47,35 @@ export function SelectionEditor({ value: c, file, busy, error, onConfirm, confir
   const role = (id: string) => (id === current.t1 ? 'Intento 1' : id === current.t2 ? 'Intento 2' : null)
 
   return (
-    <div className="workspace">
-      <div className="work-left">
+    <div className={`workspace${wide ? ' wide' : compact ? ' compact' : ''}`}>
+      <SkillNavigator
+        skills={skills} active={skillId} compact={compact} onToggle={toggleCompact} onSelect={(id) => { setSkillId(id); setViewed(null) }}
+        progress={(s) => !everything && !needed.has(s.id) ? null : errors[s.id] ? { text: 'Elegir', state: 'todo', spoken: 'pendiente' } : { text: '', state: 'done', spoken: 'lista' }}
+      />
+      <div className="work-center">
+        <div className="work-title">
+          <h2>{skill.name_es}</h2>
+          <div className="trials" role="group" aria-label="Repetición en pantalla">
+            {own.map((s) => <button key={s.id} type="button" aria-pressed={s.id === segment?.id} onClick={() => view(s.id)}>Repetición {s.repeat}<small>{role(s.id) ?? (current.discarded[s.id] ? 'Descartada' : 'Sin clasificar')}</small></button>)}
+          </div>
+        </div>
         {segment
-          ? <SegmentPlayer ref={player} file={file} fps={c.fps} onDuration={(seconds) => setTiming(checkDuration(c.segments, seconds)[0]?.message ?? null)} segment={{ ...segment, label: `Repetición ${segment.repeat}${role(segment.id) ? ` · ${role(segment.id)}` : ''}` }} />
+          ? <SegmentPlayer ref={player} file={file} fps={c.fps} wide={wide} onWide={() => setWide(!wide)} onDuration={(seconds) => setTiming(checkDuration(c.segments, seconds)[0]?.message ?? null)} segment={{ ...segment, label: `Repetición ${segment.repeat}${role(segment.id) ? ` · ${role(segment.id)}` : ''}` }} />
           : <div className="player-empty">No hay segmentos de {skill.name_es.toLowerCase()} en el CSV.</div>}
-        <nav className="skills" aria-label="Habilidades">
-          {skills.map((s, i) => (everything || needed.has(s.id)) && (
-            <button key={s.id} type="button" aria-current={s.id === skillId ? 'step' : undefined} className={errors[s.id] ? 'todo' : 'done'} onClick={() => { setSkillId(s.id); setViewed(null) }}>
-              <span>{i + 1}. {SHORT_SKILL[s.id]}</span><b>{errors[s.id] ? 'Elegir' : '✓'}</b>
-            </button>
-          ))}
-        </nav>
         <label className="check"><input type="checkbox" checked={everything} onChange={(e) => setEverything(e.target.checked)} /> Mostrar también las habilidades con dos intentos automáticos</label>
       </div>
-      <section className="work-right" aria-label="Elección de intentos">
-        <header className="work-head"><h2>{skill.name_es}</h2><span>{own.length} {own.length === 1 ? 'repetición' : 'repeticiones'}</span></header>
+      <section className="work-side" aria-label="Elección de intentos">
+        <header className="work-head"><h3>Dos intentos de referencia<span>{own.length} {own.length === 1 ? 'repetición' : 'repeticiones'}</span></h3></header>
         <p className="hint">{skill.trial_note_es.replaceAll('trial', 'intento')}</p>
-        <p>Vea cada repetición y marque las dos que corresponden a los intentos del protocolo. Indique qué son las demás. No elija por calidad de la ejecución.</p>
+        <p>Vea cada repetición y marque las dos que corresponden a los intentos del protocolo. Indique qué son las demás. <b>No elija por calidad de la ejecución.</b></p>
         <ul className="attempts">
+          <li className="head" aria-hidden="true"><span>Repetición</span><span>Intervalo</span><span>Clasificación</span></li>
           {own.map((s) => {
             const chosen = role(s.id)
             const full = Boolean(current.t1 && current.t2) && !chosen
             return (
               <li key={s.id} className={s.id === segment?.id ? 'viewed' : ''}>
-                <button type="button" aria-pressed={s.id === segment?.id} onClick={() => { if (s.id === segment?.id) player.current?.restart(); else setViewed(s.id) }}>Ver repetición {s.repeat}</button>
+                <button type="button" aria-pressed={s.id === segment?.id} onClick={() => view(s.id)}>Ver repetición {s.repeat}</button>
                 <span className="muted">{formatTime(s.start)} – {formatTime(s.end)}<br />{(s.end - s.start).toFixed(1).replace('.', ',')} s</span>
                 {s.eligibility === 'not_eligible' ? <span className="muted">No elegible según la segmentación</span> : (
                   <label className="check"><input type="checkbox" checked={Boolean(chosen)} disabled={full || current.status === 'not_administered'} onChange={(e) => choose(s.id, e.target.checked)} /> {chosen ?? 'Puntuar'}</label>

@@ -2,6 +2,7 @@ import { getCatalog, slotKey, SUBTEST_LABEL, SUBTESTS } from '../domain/tgmd3/ca
 import { TRIAL_KEYS, type DecisionMap, type SkillId, type TrialKey } from '../domain/tgmd3/types.ts'
 import type { Case } from '../domain/model.ts'
 import { scoreCase } from '../domain/cases/score.ts'
+import { DataTable } from './DataTable.tsx'
 
 interface Props {
   value: Case
@@ -25,7 +26,7 @@ export function EvaluationSummary({ value: c, decisions, showScores, onOpen }: P
     return `${values.filter(Boolean).length}/${values.length}${no > 0 ? ` · ${no} no obs.` : ''}`
   }
   return (
-    <table className="data">
+    <DataTable>
       <thead><tr><th>Habilidad</th><th>Intento 1</th><th>Intento 2</th>{showScores && <th className="num">Puntaje bruto</th>}<th>Estado</th></tr></thead>
       {SUBTESTS.map((subtest) => (
         <tbody key={subtest}>
@@ -48,6 +49,6 @@ export function EvaluationSummary({ value: c, decisions, showScores, onOpen }: P
         </tbody>
       ))}
       {showScores && <tfoot><tr className="total"><td colSpan={3}>Total bruto</td><td className="num" data-testid="total">{result.total.raw ?? '—'} / {result.total.max}</td><td>{result.computable ? '' : 'No computable'}</td></tr></tfoot>}
-    </table>
+    </DataTable>
   )
 }

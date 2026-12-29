@@ -1,0 +1,63 @@
+/* Sistema de diseño DIANA: valores compartidos con DIANA Explorer R1 y DIANA
+   Annotation Tool. Ningún otro archivo debe declarar colores sueltos.
+   Documentación: docs/21_SISTEMA_DISENO_DIANA.md */
+:root {
+  /* Marca */
+  --diana-primary: #6b36b3;
+  --diana-primary-hover: #5b2d99;
+  --diana-primary-dark: #54268f;
+  --diana-primary-soft: #a88bd8;
+  --diana-lavender: #f1ebf9;
+  --diana-lavender-faint: #faf8fd;
+  --diana-lavender-border: #d9caed;
+  --diana-accent: #1853a6;
+  --diana-accent-soft: #dce8fb;
+  --diana-cyan: #35d4d7;
+
+  /* Neutros */
+  --diana-canvas: #f5f7fb;
+  --diana-canvas-alt: #eef3fa;
+  --diana-surface: #fff;
+  --diana-ink: #202b40;
+  --diana-ink-alt: #14213d;
+  --diana-muted: #53627a;
+  --diana-faint: #6b7285;
+  --diana-border: #e4e6ed;
+  --diana-border-strong: #d7dfeb;
+  --diana-control: #8a92a6; /* bordes de campos vacíos: 3:1 sobre blanco */
+  --diana-track: #ece9f2;
+  --diana-stage: #12131b;
+  --diana-focus: #b99bdf;
+
+  /* Estados del sistema. Nunca describen la calidad de una ejecución. */
+  --diana-success: #1d6b45; --diana-success-soft: #e6f4ec; --diana-success-border: #bfe0cd;
+  --diana-warning: #6d4c08; --diana-warning-soft: #fff7e6; --diana-warning-border: #f0d9a4;
+  --diana-danger: #a3231f;  --diana-danger-soft: #fdf0f2;  --diana-danger-border: #e9b8c1;
+  --diana-info: #1853a6;    --diana-info-soft: #dce8fb;    --diana-info-border: #b9d0f0;
+  --diana-pending: #53627a; --diana-pending-soft: #eef0f6; --diana-pending-border: #d7dfeb;
+
+  /* Puntuación: 1 y 0 comparten color a propósito; «no observable» no es un
+     puntaje y usa pizarra con trama. */
+  --diana-decision: var(--diana-primary);
+  --diana-unobserved: #46506b;
+  --diana-unobserved-stripe: #5a6583;
+
+  /* Tipografía */
+  --diana-font: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --diana-font-brand: 'Poppins', 'Inter', system-ui, sans-serif;
+  --diana-font-mono: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  --diana-text-xs: 12px; --diana-text-sm: 13px; --diana-text-md: 14px; --diana-text-lg: 16px;
+  --diana-text-section: 20px; --diana-text-title: 28px;
+
+  /* Espacio, forma y profundidad */
+  --diana-space-1: 4px; --diana-space-2: 8px; --diana-space-3: 12px; --diana-space-4: 16px; --diana-space-5: 24px; --diana-space-6: 32px;
+  --diana-radius-sm: 8px; --diana-radius-md: 12px; --diana-radius-lg: 16px; --diana-radius-pill: 999px;
+  --diana-shadow: 0 8px 30px #28314706;
+  --diana-shadow-raised: 0 12px 40px #54268f1f;
+
+  /* Estructura */
+  --diana-header: 76px;
+  --diana-header-compact: 56px;
+}
+/* Monitores grandes: el texto crece con la superficie en vez de quedar diminuto. */
+@media (min-width: 2200px) { :root { --diana-text-xs: 13px; --diana-text-sm: 14.5px; --diana-text-md: 16px; --diana-text-lg: 18px; --diana-text-section: 22px; --diana-text-title: 30px; } }

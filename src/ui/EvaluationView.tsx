@@ -12,12 +12,16 @@ import { useAction } from '../state/useAsync.ts'
 import { useDraft, useExclusiveTab } from '../state/useDraft.ts'
 import { memoryOnly } from '../state/recovery.ts'
 import { SAVE_LABEL, type Conflict, type Patch } from '../state/draftStore.ts'
+import { DataTable } from './DataTable.tsx'
 import { Dialog, ReasonDialog } from './Dialog.tsx'
 import { EvaluationSummary } from './EvaluationSummary.tsx'
 import { LateralityBadge } from './LateralityBadge.tsx'
 import { GuidePanel } from './GuidePanel.tsx'
+import { Icon } from './Icon.tsx'
 import { SegmentPlayer, type PlayerHandle } from './SegmentPlayer.tsx'
-import { download, formatDate, REASON_LABEL, SHORT_SKILL } from './format.ts'
+import { SkillNavigator } from './SkillNavigator.tsx'
+import { useCompactNav } from '../state/navPreference.ts'
+import { download, formatDate, formatTime, REASON_LABEL } from './format.ts'
 import { ignoresShortcut, SHORTCUTS } from './shortcuts.ts'
 
 interface Props { profile: UserProfile; assignment: Assignment; value: Case; evaluation: Evaluation; file: File | null; onSubmitted: () => void }
@@ -49,9 +53,14 @@ export function EvaluationView({ profile, assignment, value: c, evaluation, file
   const [trial, setTrial] = useState<TrialKey>('t1')
   const [row, setRow] = useState(0)
   const [guide, setGuide] = useState(false)
+  const [compact, toggleCompact] = useCompactNav()
+  const [wide, setWide] = useState(false)
+  /** Aviso tras pulsar una casilla del intento que no estaba en pantalla. */
+  const [switched, setSwitched] = useState(false)
   const [asking, setAsking] = useState<{ slots: SlotKey[]; title: string } | null>(null)
   const [dialog, setDialog] = useState<'summary' | 'shortcuts' | 'incident' | null>(submitted ? 'summary' : null)
   const player = useRef<PlayerHandle>(null)
+  const side = useRef<HTMLElement>(null)
   const action = useAction()
   const activeTrial = trials.includes(trial) ? trial : trials[0]
   const segment = activeTrial ? c.segments.find((s) => s.id === c.selection[skill.id][activeTrial]) : undefined
@@ -84,9 +93,11 @@ export function EvaluationView({ profile, assignment, value: c, evaluation, file
   const go = (next: number) => {
     if (next < 0 || next >= skills.length) return
     setIndex(next)
+    side.current?.scrollTo?.(0, 0)
     setTrial('t1')
     setRow(0)
     setAsking(null)
+    setSwitched(false)
   }
 
   const decide = (slots: SlotKey[], value: Decision | null, comment?: string) => {
@@ -99,6 +110,7 @@ export function EvaluationView({ profile, assignment, value: c, evaluation, file
     })
     store.set(patch)
     setAsking(null)
+    setSwitched(false)
   }
 
   /** Tras una tecla de decisión: criterio siguiente y, al terminar el intento 1, el 2. */
@@ -106,6 +118,12 @@ export function EvaluationView({ profile, assignment, value: c, evaluation, file
     if (row < skill.criteria.length - 1) setRow(row + 1)
     else if (activeTrial === 't1' && trials.includes('t2')) { setTrial('t2'); setRow(0) }
   }
+
+  /**
+   * Solo se puntúa el intento que se está viendo. Pulsar una casilla del otro
+   * lo pone en pantalla; la decisión exige un segundo clic.
+   */
+  const onScreen = (t: TrialKey) => { if (t === activeTrial) return true; setSwitched(true); return false }
 
   const ask = (slots: SlotKey[], title: string) => { if (editable) setAsking({ slots, title }) }
   const markEvidence = () => {
@@ -134,12 +152,12 @@ export function EvaluationView({ profile, assignment, value: c, evaluation, file
     const single: Record<string, () => void> = {
       ' ': () => p?.toggle(), r: () => p?.restart(), l: () => p?.toggleLoop(), f: () => p?.toggleFullscreen(),
       '-': () => p?.changeSpeed(-1), '+': () => p?.changeSpeed(1), '=': () => p?.changeSpeed(1),
-      a: () => { if (trials.includes('t1')) setTrial('t1') }, d: () => { if (trials.includes('t2')) setTrial('t2') },
+      a: () => { if (trials.includes('t1')) setTrial('t1'); setSwitched(false) }, d: () => { if (trials.includes('t2')) setTrial('t2') },
       1: () => { if (current) { decide([current], '1'); advance() } },
       0: () => { if (current) { decide([current], '0'); advance() } },
       n: () => { if (current) ask([current], `Criterio ${row + 1} · ${TRIAL_NAME[activeTrial]}`) },
       Backspace: () => { if (current && decisions[current]) decide([current], null) },
-      m: markEvidence, h: () => setGuide((g) => !g), '?': () => setDialog('shortcuts'),
+      m: markEvidence, h: () => setGuide((g) => !g), v: () => setWide((w) => !w), '?': () => setDialog('shortcuts'),
       PageUp: () => go(index - 1), PageDown: () => go(index + 1),
     }
     const key = e.key.length === 1 ? e.key.toLowerCase() : e.key
@@ -189,8 +207,8 @@ export function EvaluationView({ profile, assignment, value: c, evaluation, file
         {!submitted && (status === 'error' || status === 'offline' || status === 'unprotected') && <button type="button" onClick={() => void store.flush()}>Reintentar</button>}
         <span className="spacer" />
         <button type="button" onClick={() => setDialog('shortcuts')}>Atajos (?)</button>
-        {!submitted && <button type="button" onClick={() => setDialog('incident')}>Informar incidencia</button>}
-        <button type="button" className={decided === total && !submitted ? 'primary' : ''} onClick={() => setDialog('summary')}>{submitted ? 'Ver resumen' : 'Revisar y enviar'}</button>
+        {!submitted && <button type="button" onClick={() => setDialog('incident')}><Icon name="flag" />Informar incidencia</button>}
+        <button type="button" className={decided === total || submitted ? 'primary' : ''} onClick={() => setDialog('summary')}>{submitted ? 'Ver resumen' : 'Revisar y enviar'}</button>
       </div>
       {owner === false && <p className="banner bad" role="alert">Esta evaluación está abierta en otra pestaña. Aquí es de solo lectura; al cerrar la otra podrá continuar.</p>}
       {timing && <p className="banner bad" role="alert">{timing} No se puede evaluar con estos tiempos: informe la incidencia a su supervisor.</p>}
@@ -201,31 +219,42 @@ export function EvaluationView({ profile, assignment, value: c, evaluation, file
       )}
       {assignment.revision > 1 && !submitted && <p className="banner">Evaluación reabierta (revisión {assignment.revision}): {assignment.reopen_reason}</p>}
 
-      <div className="workspace">
-        <div className="work-left">
+      <div className={`workspace${guide ? ' guided' : wide ? ' wide' : compact ? ' compact' : ''}`}>
+        {guide ? <div className="work-nav"><GuidePanel criterion={skill.criteria[row]} onClose={() => setGuide(false)} /></div> : (
+          <SkillNavigator
+            skills={skills} active={skill.id} compact={compact} onToggle={toggleCompact} onSelect={(id) => go(skills.findIndex((s) => s.id === id))}
+            progress={(s) => {
+              const count = trialsOf(s).length * s.criteria.length
+              const missing = missingIn(s)
+              return count === 0 ? { text: '—', state: 'none', spoken: 'sin intentos' } : { text: `${count - missing}/${count}`, state: missing === 0 ? 'done' : 'todo', spoken: missing === 0 ? 'completa' : 'pendiente' }
+            }}
+          />
+        )}
+
+        <div className="work-center">
+          <div className="work-title">
+            <h2>{index + 1}. {skill.name_es}</h2>
+            <div className="trials" role="group" aria-label="Intento en pantalla">
+              {trials.map((t) => {
+                const s = c.segments.find((x) => x.id === c.selection[skill.id][t])
+                return s && <button key={t} type="button" aria-pressed={activeTrial === t} title={activeTrial === t ? 'Volver a ver desde el inicio' : undefined} onClick={() => { if (activeTrial === t) player.current?.restart(); else { setTrial(t); setSwitched(false) } }}>{TRIAL_NAME[t]}<small>Repetición {s.repeat} · {formatTime(s.start)}</small></button>
+              })}
+            </div>
+          </div>
           {file && segment ? (
             <SegmentPlayer
               ref={player} file={file} fps={c.fps} segment={{ id: segment.id, start: segment.start, end: segment.end, label: `${skill.name_es} · ${TRIAL_NAME[activeTrial]}` }}
               onDuration={(seconds) => setTiming(checkDuration(c.segments, seconds)[0]?.message ?? null)}
+              wide={wide} onWide={() => { setGuide(false); setWide(!wide || guide) }}
+              marks={skill.criteria.flatMap((x, r) => { const time = evidence[slotKey(x.id, activeTrial)]; return time === undefined ? [] : [{ time, text: String(x.number), label: `Criterio ${x.number}`, active: r === row }] })}
             />
           ) : <div className="player-empty">{file ? 'No hay un intento puntuable de esta habilidad.' : 'Abra la carpeta de videos en «Mis evaluaciones» para ver las ejecuciones.'}</div>}
-          <nav className="skills" aria-label="Habilidades">
-            {skills.map((s, i) => {
-              const count = trialsOf(s).length * s.criteria.length
-              const missing = missingIn(s)
-              return (
-                <button key={s.id} type="button" title={s.name_es} aria-current={i === index ? 'step' : undefined} className={count === 0 ? 'none' : missing === 0 ? 'done' : 'todo'} onClick={() => go(i)}>
-                  <span>{i + 1}. {SHORT_SKILL[s.id]}</span><b>{count === 0 ? '—' : missing === 0 ? '✓' : `${count - missing}/${count}`}</b><span className="sr">{count === 0 ? 'sin intentos' : missing === 0 ? 'completa' : 'pendiente'}</span>
-                </button>
-              )
-            })}
-          </nav>
         </div>
 
-        <section className="work-right" aria-label={`Criterios de ${skill.name_es}`}>
+        <section className="work-side" ref={side} aria-label={`Criterios de ${skill.name_es}`}>
           <header className="work-head">
-            <h2>{index + 1}. {skill.name_es}</h2>
-            <button type="button" aria-pressed={guide} onClick={() => setGuide(!guide)}>Qué observar (H)</button>
+            <h3>Criterios TGMD-3<span>{trials.length * skill.criteria.length - missingIn(skill)}/{trials.length * skill.criteria.length}</span></h3>
+            <button type="button" aria-pressed={guide} onClick={() => setGuide(!guide)}><Icon name="observe" />Qué observar (H)</button>
           </header>
           <p className="hint">{skill.trial_note_es.replaceAll('trial', 'intento')}</p>
           <LateralityBadge laterality={lateralityOf(c)} aspects={skillNeedsLaterality(skill.id, skill.criteria)} />
@@ -235,7 +264,7 @@ export function EvaluationView({ profile, assignment, value: c, evaluation, file
                 <th scope="col">Criterio</th>
                 {TRIAL_KEYS.map((t) => (
                   <th key={t} scope="col">
-                    {trials.includes(t) ? <button type="button" aria-pressed={activeTrial === t} onClick={() => { if (activeTrial === t) player.current?.restart(); else setTrial(t) }}>{TRIAL_NAME[t]}<small aria-hidden={activeTrial !== t}>{activeTrial === t ? 'en pantalla' : ' '}</small></button> : TRIAL_NAME[t]}
+                    {trials.includes(t) ? <button type="button" aria-pressed={activeTrial === t} onClick={() => { if (activeTrial === t) player.current?.restart(); else { setTrial(t); setSwitched(false) } }}>{TRIAL_NAME[t]}<small>{activeTrial === t ? 'en pantalla' : 'ver'}</small></button> : TRIAL_NAME[t]}
                   </th>
                 ))}
               </tr>
@@ -252,11 +281,11 @@ export function EvaluationView({ profile, assignment, value: c, evaluation, file
                     const focus = () => { setRow(r); setTrial(t) }
                     return (
                       <td key={t} className={r === row && t === activeTrial ? 'current' : ''} onClick={focus}>
-                        <div className="choice" role="group" aria-label={name}>
+                        <div className={`choice${t === activeTrial ? '' : ' off'}`} role="group" aria-label={name} title={t === activeTrial ? undefined : `Pulse para ver el ${TRIAL_NAME[t].toLowerCase()} y puntuarlo`}>
                           {(['1', '0'] as const).map((v) => (
-                            <button key={v} type="button" data-slot={slot} className={`d${v}`} aria-pressed={value === v} aria-label={`${name}: ${v === '1' ? 'cumple' : 'no cumple'}`} disabled={!editable} onClick={() => decide([slot], value === v ? null : v)}>{v}</button>
+                            <button key={v} type="button" data-slot={slot} className={`d${v}`} aria-pressed={value === v} aria-label={`${name}: ${v === '1' ? 'cumple' : 'no cumple'}`} disabled={!editable} onClick={() => { if (onScreen(t)) decide([slot], value === v ? null : v) }}>{v}</button>
                           ))}
-                          <button type="button" className="dn" aria-pressed={value?.startsWith('NO:') ?? false} aria-label={`${name}: no observable`} disabled={!editable} onClick={() => (value?.startsWith('NO:') ? decide([slot], null) : ask([slot], `Criterio ${criterion.number} · ${TRIAL_NAME[t]}`))}>NO</button>
+                          <button type="button" className="dn" aria-pressed={value?.startsWith('NO:') ?? false} aria-label={`${name}: no observable`} disabled={!editable} onClick={() => { if (onScreen(t)) { if (value?.startsWith('NO:')) decide([slot], null); else ask([slot], `Criterio ${criterion.number} · ${TRIAL_NAME[t]}`) } }}>NO</button>
                         </div>
                         {value?.startsWith('NO:') && <small>{REASON_LABEL[value.slice(3) as NotObservableReason]}{notes[slot] ? `: ${notes[slot]}` : ''}</small>}
                         {evidence[slot] !== undefined && segment && (
@@ -270,10 +299,10 @@ export function EvaluationView({ profile, assignment, value: c, evaluation, file
               ))}
             </tbody>
           </table>
-          <p className="legend"><b>1</b> cumple · <b>0</b> no cumple · <b>NO</b> no observable. Pulse otra vez para borrar.</p>
+          <p className={`legend${switched ? ' now' : ''}`} role="status">{switched && activeTrial ? `Ahora ve el ${TRIAL_NAME[activeTrial].toLowerCase()}. Obsérvelo y pulse de nuevo para puntuarlo.` : <><b>1</b> cumple · <b>0</b> no cumple · <b>NO</b> no observable. Pulse otra vez para borrar.</>}</p>
           {editable && activeTrial && (
             <div className="row-tools">
-              <button type="button" onClick={markEvidence}>Marcar instante (M)</button>
+              <button type="button" onClick={markEvidence}><Icon name="flag" />Marcar instante (M)</button>
               <button type="button" onClick={() => {
                 const open = skill.criteria.map((x) => slotKey(x.id, activeTrial)).filter((s) => !decisions[s])
                 if (open.length > 0) ask(open, `${TRIAL_NAME[activeTrial]}: los ${open.length} criterios sin decidir`)
@@ -281,7 +310,6 @@ export function EvaluationView({ profile, assignment, value: c, evaluation, file
             </div>
           )}
           {asking && <ReasonPicker key={asking.title} title={asking.title} onPick={(reason, comment) => decide(asking.slots, `NO:${reason}`, comment)} onCancel={() => setAsking(null)} />}
-          {guide && <GuidePanel criterion={skill.criteria[row]} />}
           <NoteField key={skill.id} value={notes[skill.id] ?? ''} disabled={!editable} onChange={(text) => store.set([{ field: 'notes', key: skill.id, value: text }])} />
           <div className="work-foot">
             <button type="button" disabled={index === 0} onClick={() => go(index - 1)}>← Anterior</button>
@@ -300,17 +328,17 @@ export function EvaluationView({ profile, assignment, value: c, evaluation, file
       {conflicts.length > 0 && (
         <Dialog title="Conflicto de versión" onClose={() => {}}>
           <p>Otra sesión cambió estas casillas después de que usted las abriera. Elija qué valor conservar; no se ha sobrescrito nada.</p>
-          <table className="data"><thead><tr><th>Casilla</th><th>Este equipo</th><th>Servidor</th></tr></thead>
+          <DataTable><thead><tr><th>Casilla</th><th>Este equipo</th><th>Servidor</th></tr></thead>
             <tbody>{conflicts.map((k) => (
               <tr key={`${k.field}.${k.key}`}><td>{labelOf(k)}</td>
                 <td><button type="button" onClick={() => store.resolve('mine', k)}>Usar {k.mine ?? 'vacío'}</button></td>
                 <td><button type="button" onClick={() => store.resolve('theirs', k)}>Usar {k.theirs ?? 'vacío'}</button></td></tr>
-            ))}</tbody></table>
+            ))}</tbody></DataTable>
         </Dialog>
       )}
       {dialog === 'shortcuts' && (
         <Dialog title="Atajos y respaldo" onClose={() => setDialog(null)}>
-          <table className="data"><tbody>{SHORTCUTS.map(([k, text]) => <tr key={k}><td><kbd>{k}</kbd></td><td>{text}</td></tr>)}</tbody></table>
+          <DataTable><tbody>{SHORTCUTS.map(([k, text]) => <tr key={k}><td><kbd>{k}</kbd></td><td>{text}</td></tr>)}</tbody></DataTable>
           <p className="hint">No actúan mientras escribe en una nota ni con una ventana abierta.</p>
           {!submitted && <label className="button">Restaurar respaldo<input type="file" accept=".json" data-testid="restore" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void action.run(async () => { store.restore(await f.text()); setDialog(null) }) }} /></label>}
           {action.error && <p role="alert">{action.error}</p>}

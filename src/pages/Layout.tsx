@@ -1,33 +1,44 @@
 import { useState } from 'react'
-import { NavLink, Outlet, useMatch } from 'react-router-dom'
-import { ROLE_LABEL } from '../domain/model.ts'
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { firebaseEnv } from '../firebase/app.ts'
 import { forget, memoryOnly, pendingKeys } from '../state/recovery.ts'
-import { APP_VERSION } from '../version.ts'
+import { useOnline } from '../state/online.ts'
 import { useProfile, useSession } from '../state/session.ts'
+import { Brand } from '../ui/Brand.tsx'
 import { Dialog } from '../ui/Dialog.tsx'
+import { HelpDialog } from '../ui/HelpDialog.tsx'
+import { UserMenu } from '../ui/UserMenu.tsx'
 
 export function Layout() {
   const profile = useProfile()
   const { signOut } = useSession()
   const [leaving, setLeaving] = useState(false)
-  const evaluating = useMatch('/evaluar/:id')
+  const [help, setHelp] = useState(false)
+  const online = useOnline()
+  const { pathname } = useLocation()
+  const evaluating = pathname.startsWith('/evaluar/')
+  /** Donde se trabaja con video, el encabezado cede altura. */
+  const working = evaluating || /^\/campanas\/[^/]+\/(adjudicar|intentos)\//.test(pathname)
   const manages = profile.role === 'admin' || profile.role === 'supervisor'
   const leave = () => (pendingKeys(profile.uid).length + memoryOnly.count > 0 ? setLeaving(true) : void signOut())
   return (
     <>
-      <header className="site">
-        <strong>DIANA</strong><span title={`Versión ${APP_VERSION}`}>Evaluación TGMD-3 <small>{APP_VERSION}</small></span>
-        {firebaseEnv.environment !== 'production' && <em className="env">{firebaseEnv.environment === 'emulator' ? 'Emulador local' : 'Entorno de pruebas'}</em>}
+      <header className={`site${working ? ' compact' : ''}`}>
+        <Link to="/" aria-label="DIANA, inicio"><Brand /></Link>
         <nav aria-label="Principal">
           {profile.role === 'rater' && <NavLink to="/evaluaciones" className={evaluating ? 'active' : undefined}>Mis evaluaciones</NavLink>}
           {(manages || profile.role === 'adjudicator') && <NavLink to="/campanas">{manages ? 'Campañas' : 'Adjudicación'}</NavLink>}
           {profile.role === 'admin' && <NavLink to="/usuarios">Usuarios</NavLink>}
+          <button type="button" onClick={() => setHelp(true)}>Ayuda</button>
         </nav>
-        <span className="who">{profile.display_name} · {profile.code} · {ROLE_LABEL[profile.role]}</span>
-        <button type="button" onClick={leave}>Cerrar sesión</button>
+        <div className="site-end">
+          {firebaseEnv.environment !== 'production' && <em className="env">{firebaseEnv.environment === 'emulator' ? 'Emulador local' : 'Entorno de pruebas'}</em>}
+          <span className={`online${online ? '' : ' off'}`} role="status">{online ? 'En línea' : 'Sin conexión a Internet'}</span>
+          <UserMenu onLeave={leave} />
+        </div>
       </header>
       <Outlet />
+      {help && <HelpDialog role={profile.role} onClose={() => setHelp(false)} />}
       {leaving && (
         <Dialog title="Hay cambios sin guardar en el servidor" onClose={() => setLeaving(false)}>
           <p>Este equipo conserva decisiones que todavía no se pudieron sincronizar. Lo más seguro es volver, abrir la evaluación y esperar a que indique «Guardado».</p>
