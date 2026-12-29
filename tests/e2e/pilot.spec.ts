@@ -6,11 +6,10 @@ import { join } from 'node:path'
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test'
 import { parseCsv } from '../../src/domain/segmentation/csv.ts'
 import { reset, seed } from '../../scripts/seed-emulator.mjs'
-import { login, openFolder, registerAll, saved, videoState, watch } from './helpers.ts'
+import { accessible, login, logout, openFolder, registerAll, saved, videoState, watch } from './helpers.ts'
 import { SYNTHETIC } from './setup.ts'
 
 const FOLDER = join(SYNTHETIC, 'Piloto')
-const SHOTS = process.env.DIANA_SHOTS
 test.describe.configure({ mode: 'serial' })
 test.beforeAll(async () => { await reset(); await seed() })
 const all: ReturnType<typeof watch>[] = []
@@ -22,7 +21,6 @@ async function open(context: BrowserContext, user: string): Promise<Page> {
   return page
 }
 const session = async (browser: Browser, user: string) => open(await browser.newContext({ acceptDownloads: true }), user)
-const shot = async (page: Page, name: string) => { if (SHOTS) await page.screenshot({ path: join(SHOTS, `${name}.png`) }) }
 const table = (text: string) => { const [h, ...rows] = parseCsv(text); return rows.map((r) => Object.fromEntries(h.map((k, i) => [k, r[i]]))) }
 const row = (page: Page, id: string) => page.getByRole('row', { name: new RegExp(id) })
 async function download(page: Page, button: string) {
@@ -75,7 +73,6 @@ test('A y B. Subconjunto de la carpeta, lateralidad, cola de selección y asigna
   await picker.getByRole('checkbox').check()
   await picker.getByLabel('Buscar en la carpeta').fill('')
   await expect(picker.getByRole('checkbox')).toHaveCount(6)
-  await shot(page, '01_registro_subconjunto')
   await picker.getByRole('button', { name: 'Registrar 3' }).click()
   await expect(page.getByText('Se registraron 3 participantes')).toBeVisible()
   await expect(page.locator('.data tbody tr')).toHaveCount(3)
@@ -89,11 +86,10 @@ test('A y B. Subconjunto de la carpeta, lateralidad, cola de selección y asigna
   await page.getByLabel('Fuente: Mano preferida').selectOption('original_record')
   await page.getByRole('combobox', { name: 'Pie preferido', exact: true }).selectOption('not_established')
   await page.getByLabel('Fuente: Pie preferido').selectOption('documented_observation')
-  await shot(page, '02_lateralidad')
+  await accessible(page, 'lateralidad')
   await page.getByRole('button', { name: 'Guardar lateralidad' }).click()
   await expect(row(page, 'P_01')).toContainText('derecha')
   await expect(row(page, 'P_01')).toContainText('no establecido')
-  await shot(page, '03_preparacion')
 
   await page.getByRole('link', { name: 'Elegir intentos: empezar' }).click()
   await expect(page.getByTestId('queue')).toContainText('0 de 2')
@@ -102,7 +98,7 @@ test('A y B. Subconjunto de la carpeta, lateralidad, cola de selección y asigna
   await boxes.nth(1).check()
   await boxes.nth(2).check()
   await page.getByLabel('Papel de la repetición 1').selectOption('practice')
-  await shot(page, '04_eleccion_intentos')
+  await accessible(page, 'elección de intentos')
   await page.getByRole('button', { name: 'Confirmar y seguir' }).click()
   // Pasa sola al siguiente caso pendiente, con sus dos habilidades.
   await expect(page.getByTestId('queue')).toContainText('1 de 2')
@@ -126,7 +122,6 @@ test('A y B. Subconjunto de la carpeta, lateralidad, cola de selección y asigna
     await expect(page.getByText(/recibió 3 participantes/)).toBeVisible()
   }
   await expect(page.locator('.facts')).toContainText('0 de 6')
-  await shot(page, '05_participantes')
 })
 
 test('B. No se eligen intentos sobre tiempos que no caben en el video', async ({ browser }) => {
@@ -147,7 +142,6 @@ test('C y D. Dos evaluaciones independientes sobre los mismos intentos, con late
   const [a, b] = [await session(browser, 'rater1'), await session(browser, 'rater2')]
   await expect(b.getByText('E01')).toHaveCount(0)
   await openFolder(a, FOLDER)
-  await shot(a, '06_mis_evaluaciones')
   const times: string[][] = [[], []]
   for (const [i, p] of [a, b].entries()) {
     await evaluate(p, 'P_05')
@@ -169,7 +163,6 @@ test('C y D. Dos evaluaciones independientes sobre los mismos intentos, con late
   await expect(a.getByTestId('laterality')).toContainText('Mano preferida: derecha')
   await expect(a.getByTestId('laterality')).toContainText('Pie preferido: no establecido')
   await a.keyboard.press('h')
-  await shot(a, '07_evaluacion')
   await a.keyboard.press('h')
   await a.locator('.skills button', { hasText: 'lateral' }).click()
   await expect(a.getByTestId('laterality')).toContainText('Dirección preferida: sin registro')
@@ -179,7 +172,7 @@ test('C y D. Dos evaluaciones independientes sobre los mismos intentos, con late
   await a.keyboard.press('1')
   await a.getByRole('button', { name: 'Revisar y enviar' }).click()
   await a.getByText('1 casilla no observable').isVisible()
-  await shot(a, '08_revision_previa')
+  await accessible(a, 'revisión previa')
   await a.getByRole('dialog').getByRole('button', { name: /criterio 1, intento 2/ }).click()
   await expect(a.locator('.criteria td.current')).toHaveCount(1)
   await submit(a)
@@ -219,7 +212,7 @@ test('E. Sin material verificado no se puede adjudicar', async ({ browser }) => 
     await expect(material).toHaveText('Material audiovisual verificado.')
     await expect(one).toBeEnabled()
     await expect(close).toBeDisabled()
-    await shot(page, '09_adjudicacion')
+    await accessible(page, 'adjudicación')
     const slots = page.locator('.slot-list button')
     const total = await slots.count()
     expect(total).toBe(3)
@@ -314,7 +307,7 @@ test('F. Resultados: vigentes, adjudicados e históricos sin mezclar, y siempre 
   await expect(page.getByRole('button', { name: 'Históricos (3)' })).toBeVisible()
   await expect(page.getByTestId('consistency')).toContainText('sin todas sus evaluaciones enviadas: P_05')
   await expect(page.getByTestId('consistency')).toContainText('discrepancias sin adjudicación vigente: P_01')
-  await shot(page, '10_resultados')
+  await accessible(page, 'resultados')
 
   // Otra sesión retira a B de P_06 sin que esta pantalla se entere.
   const other = await session(browser, 'admin1')
@@ -395,12 +388,12 @@ test('guardado: lo pendiente de un usuario no aparece a otro y se recupera al vo
   await context.setOffline(true)
   await page.getByRole('button', { name: 'Criterio 2, intento 1: no cumple' }).click()
   await expect(page.getByTestId('save-status')).toHaveText('Sin conexión')
-  await page.getByRole('button', { name: 'Cerrar sesión' }).click()
+  await logout(page)
   await page.getByRole('button', { name: 'Conservarlas y salir' }).click()
   await context.setOffline(false)
   await login(page, 'rater3')
   await expect(page.getByRole('button', { name: 'Todas (1)' })).toBeVisible()
-  await page.getByRole('button', { name: 'Cerrar sesión' }).click()
+  await logout(page)
   await login(page, 'rater1')
   await evaluate(page, 'P_05')
   await expect(page.getByRole('button', { name: 'Criterio 2, intento 1: no cumple' })).toHaveAttribute('aria-pressed', 'true')

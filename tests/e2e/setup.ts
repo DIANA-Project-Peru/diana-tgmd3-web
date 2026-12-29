@@ -4,7 +4,8 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from
 import { join } from 'node:path'
 import { makeCsv } from '../unit/fixtures.ts'
 
-export const SYNTHETIC = join(process.cwd(), 'node_modules/.cache/diana-e2e')
+/** DIANA_E2E_CACHE permite ejecutar dos suites a la vez sin compartir archivos. */
+export const SYNTHETIC = process.env.DIANA_E2E_CACHE ?? join(process.cwd(), 'node_modules/.cache/diana-e2e')
 
 /** Carpeta sintética: AV1 con numeración de fotogramas, sin personas. */
 export default function setup() {

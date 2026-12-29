@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { expect, test, type Browser, type Page } from '@playwright/test'
 import { parseCsv } from '../../src/domain/segmentation/csv.ts'
 import { reset, seed } from '../../scripts/seed-emulator.mjs'
-import { login, openFolder, registerAll, saved, videoState, videoTime, watch } from './helpers.ts'
+import { login, logout, openFolder, registerAll, saved, videoState, videoTime, watch } from './helpers.ts'
 import { SYNTHETIC } from './setup.ts'
 
 const FOLDER = join(SYNTHETIC, 'Videos')
@@ -374,9 +374,9 @@ test('cerrar sesión con cambios sin sincronizar pide decidir', async ({ browser
   await page.context().setOffline(true)
   await page.locator('.criteria .d0').first().click()
   await expect(page.getByTestId('save-status')).toHaveText('Sin conexión')
-  await page.getByRole('button', { name: 'Cerrar sesión' }).click()
+  await logout(page)
   await page.getByRole('button', { name: 'Borrarlas y salir' }).click()
-  await expect(page.getByRole('button', { name: 'Ingresar' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Iniciar sesión' })).toBeVisible()
   expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('diana-tgmd3')))).toEqual([])
 })
 
@@ -413,7 +413,7 @@ test('diseño: sin desplazamiento horizontal y criterios visibles', async ({ bro
   await expect(page.locator('.player-tag')).toContainText('Intento 2')
   expect(await place()).toBe(before)
   // Ningún nombre de habilidad queda cortado a 1366 px.
-  expect(await page.locator('.skills span:first-child').evaluateAll((all) => all.filter((x) => x.scrollWidth > x.clientWidth).length)).toBe(0)
+  expect(await page.locator('.skills .name').evaluateAll((all) => all.filter((x) => x.scrollWidth > x.clientWidth).length)).toBe(0)
   for (const [width, height] of [[1366, 768], [1440, 900], [1920, 1080], [1024, 768], [820, 1180]]) {
     await page.setViewportSize({ width, height })
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${width}`).toBeLessThanOrEqual(0)
@@ -421,9 +421,6 @@ test('diseño: sin desplazamiento horizontal y criterios visibles', async ({ bro
       expect((await page.locator('.criteria').boundingBox())!.y + (await page.locator('.criteria').boundingBox())!.height, `${width} criterios`).toBeLessThanOrEqual(height)
       expect((await page.locator('.player-times').boundingBox())!.y, `${width} controles`).toBeLessThan(height)
     }
-  }
-  if (process.env.DIANA_SHOTS) {
-    for (const [w, h] of [[1366, 768], [1920, 1080], [820, 1180]]) { await page.setViewportSize({ width: w, height: h }); await page.screenshot({ path: join(process.env.DIANA_SHOTS, `eval_${w}.png`) }) }
   }
 })
 

@@ -1,11 +1,16 @@
+import AxeBuilder from '@axe-core/playwright'
 import { expect, type Page } from '@playwright/test'
 
 export async function login(page: Page, user: string) {
   await page.goto('/')
   await page.getByLabel('Correo electrónico').fill(`${user}@demo.test`)
   await page.getByLabel('Contraseña').fill('demo-1234')
-  await page.getByRole('button', { name: 'Ingresar' }).click()
-  await expect(page.getByRole('button', { name: 'Cerrar sesión' })).toBeVisible()
+  await page.getByRole('button', { name: 'Iniciar sesión' }).click()
+  await expect(page.getByTestId('user-menu')).toBeVisible()
+}
+export async function logout(page: Page) {
+  await page.getByTestId('user-menu').click()
+  await page.getByRole('button', { name: 'Cerrar sesión' }).click()
 }
 export const openFolder = (page: Page, folder: string) => page.getByTestId('folder-input').setInputFiles(folder)
 export const saved = (page: Page) => expect(page.getByTestId('save-status')).toHaveText('Guardado')
@@ -30,4 +35,10 @@ export function watch(page: Page) {
 export async function registerAll(page: Page, count: number) {
   await page.getByRole('button', { name: 'Marcar los visibles' }).click()
   await page.getByRole('button', { name: `Registrar ${count}`, exact: true }).click()
+}
+
+/** Sin infracciones graves de WCAG 2.1 A y AA. */
+export async function accessible(page: Page, where: string) {
+  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
+  expect(violations.map((v) => `${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`), where).toEqual([])
 }
