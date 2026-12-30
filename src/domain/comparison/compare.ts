@@ -1,4 +1,4 @@
-// Comparación entre evaluadores independientes y reglas de adjudicación.
+// Comparación entre evaluadores independientes y reglas de revisión.
 import type { Decision, DecisionMap, SlotKey } from '../tgmd3/types.ts'
 import { isBinary } from '../tgmd3/scoring.ts'
 

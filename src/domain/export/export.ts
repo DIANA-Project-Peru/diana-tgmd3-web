@@ -21,7 +21,7 @@ export type Row = Record<string, Cell>
 /** Igual para todos los archivos de una misma exportación. */
 export interface ExportContext { exported_at: string }
 
-/** Vista común de una evaluación o de una adjudicación. */
+/** Vista común de una evaluación o de una revisión. */
 export interface ExportRecord {
   record_type: 'evaluation' | 'adjudication'
   record_id: string
@@ -64,7 +64,7 @@ export const fromAdjudication = (a: Adjudication, c: Case, not_current: NotCurre
   application_version: a.application_version ?? NA, active_sec: null, not_current, case: c,
 })
 
-/** Registros enviados o cerrados de una campaña, con su vigencia. */
+/** Registros enviados o cerrados de un estudio, con su vigencia. */
 export function recordsFrom(s: Snapshot): ExportRecord[] {
   const cases = new Map(s.cases.map((c) => [c.case_id, c]))
   return [
@@ -234,8 +234,8 @@ export function manifest(s: Snapshot, x: ExportContext, campaignId: string, appl
   const notes: string[] = []
   const incomplete = plans.filter((p) => !p.complete)
   if (incomplete.length > 0) notes.push(`Participantes sin todas sus evaluaciones enviadas: ${list(incomplete)}.`)
-  if (unadjudicated.length > 0) notes.push(`Participantes con discrepancias sin adjudicación vigente: ${list(unadjudicated)}.`)
-  if (outdated.length > 0) notes.push(`Adjudicaciones que dejaron de ser vigentes porque cambiaron sus evaluaciones: ${outdated.length}.`)
+  if (unadjudicated.length > 0) notes.push(`Participantes con discrepancias sin revisión vigente: ${list(unadjudicated)}.`)
+  if (outdated.length > 0) notes.push(`Revisiones que dejaron de ser vigentes porque cambiaron sus evaluaciones: ${outdated.length}.`)
   const unresolved = active.filter((c) => { const l = lateralityOf(c); return [l.hand, l.foot, l.direction].some((v) => v !== 'right' && v !== 'left') })
   if (unresolved.length > 0) notes.push(`Participantes con alguna referencia de lateralidad sin resolver: ${unresolved.length}. Sus criterios dependientes llevan laterality_status=unresolved.`)
   return {

@@ -53,12 +53,12 @@ test('administración: invita, habilita acceso y rechaza cuentas sin perfil', as
   await expect(page.getByRole('row', { name: /E03/ })).toContainText('Deshabilitado')
 })
 
-test('supervisión: campaña, registro desde carpeta, elección de intentos y asignación', async ({ browser }) => {
-  const page = await session(browser, 'sup1')
-  await page.getByRole('button', { name: 'Crear campaña' }).click()
+test('supervisión: estudio, registro desde carpeta, elección de intentos y asignación', async ({ browser }) => {
+  const page = await session(browser, 'admin1')
+  await page.getByRole('button', { name: 'Crear estudio' }).click()
   await page.getByLabel('Código').fill('SYN')
-  await page.getByLabel('Nombre').fill('Campaña sintética')
-  await page.getByRole('dialog').getByRole('button', { name: 'Crear campaña' }).click()
+  await page.getByLabel('Nombre').fill('Estudio sintético')
+  await page.getByRole('dialog').getByRole('button', { name: 'Crear estudio' }).click()
   await page.getByRole('link', { name: 'SYN' }).click()
   await openFolder(page, FOLDER)
   await expect(page.getByText('2 pares listos en esta carpeta')).toBeVisible()
@@ -89,7 +89,7 @@ test('supervisión: campaña, registro desde carpeta, elección de intentos y as
   await confirm.click()
   await expect(page.getByTestId('selection-progress')).toContainText('1 de 1')
   await page.getByRole('button', { name: 'Participantes', exact: true }).click()
-  await expect(page.getByRole('row', { name: /SYN_0002/ })).toContainText('Confirmada por supervisor')
+  await expect(page.getByRole('row', { name: /SYN_0002/ })).toContainText('Confirmada por administrador')
 })
 
 test('evaluador: reproductor, puntuación, recuperación, corte de red, envío y exportación', async ({ browser }) => {
@@ -219,7 +219,7 @@ test('segundo evaluador: 100 puntos con teclado, cegamiento y caso con intentos 
   await expect(page.getByTestId('total')).toHaveText('100 / 100')
   await page.goto('/evaluar/SYN__SYN_0001__v1__rater1')
   await expect(page.getByRole('alert')).toContainText('no tiene permiso')
-  await page.goto('/campanas/SYN')
+  await page.goto('/estudios/SYN')
   await expect(page.getByRole('heading', { name: 'Mis evaluaciones' })).toBeVisible()
 })
 
@@ -262,14 +262,14 @@ test('misma evaluación en dos pestañas: la segunda es de solo lectura', async 
   await expect(other.getByRole('button', { name: 'Criterio 2, intento 1: cumple', exact: true })).toBeEnabled()
 })
 
-test('adjudicación: discrepancias, justificación y cierre', async ({ browser }) => {
+test('revisión: discrepancias, justificación y cierre', async ({ browser }) => {
   const page = await session(browser, 'adj1')
   await page.getByRole('link', { name: 'SYN' }).click()
-  await page.getByRole('link', { name: 'Adjudicar', exact: true }).click()
+  await page.getByRole('link', { name: 'Revisar', exact: true }).click()
   await openFolder(page, FOLDER)
   await expect(page.getByText('3 discrepancias de 100 casillas')).toBeVisible()
   await expect.poll(async () => (await videoState(page)).ready).toBeGreaterThan(1)
-  const close = page.getByRole('button', { name: 'Cerrar adjudicación' })
+  const close = page.getByRole('button', { name: 'Cerrar revisión' })
   for (let i = 0; i < 3; i += 1) {
     await expect(close).toBeDisabled()
     await page.locator('.slot-list button').nth(i).click()
@@ -278,12 +278,12 @@ test('adjudicación: discrepancias, justificación y cierre', async ({ browser }
   }
   page.once('dialog', (d) => void d.accept())
   await close.click()
-  await expect(page.getByText('Adjudicación cerrada')).toBeVisible()
+  await expect(page.getByText('Revisión cerrada')).toBeVisible()
   await expect(page.getByTestId('total')).toHaveText('100 / 100')
 })
 
 test('supervisión: progreso, exportación consolidada, reapertura y versión nueva', async ({ browser }) => {
-  const page = await session(browser, 'sup1')
+  const page = await session(browser, 'admin1')
   await page.getByRole('link', { name: 'SYN' }).click()
   await expect(page.locator('.facts')).toContainText('2 de 3 (67 %)')
   await page.getByRole('button', { name: 'Resultados' }).click()
@@ -292,7 +292,7 @@ test('supervisión: progreso, exportación consolidada, reapertura y versión nu
   expect(await csvOf(page, 'CSV por criterio')).toHaveLength(200)
   const people = await csvOf(page, 'CSV por participante')
   expect(people.map((r) => [r.record_type, r.evaluator_id, r.total_score, r.is_current])).toEqual([['evaluation', 'E01', 'NA', '1'], ['evaluation', 'E02', '100', '1']])
-  await page.getByRole('button', { name: 'Adjudicados (1)' }).click()
+  await page.getByRole('button', { name: 'Revisados (1)' }).click()
   expect(await csvOf(page, 'CSV por criterio')).toHaveLength(100)
   expect((await csvOf(page, 'CSV por participante')).map((r) => [r.record_type, r.evaluator_id, r.total_score])).toEqual([['adjudication', 'ADJ01', '100']])
   await page.getByRole('button', { name: 'Vigentes (2)' }).click()
@@ -326,12 +326,12 @@ test('evaluación reabierta: copia editable y original intacta', async ({ browse
   await page.getByRole('button', { name: 'Revisar y enviar' }).click()
   await page.getByRole('button', { name: 'Enviar evaluación' }).click()
   await expect(page.getByTestId('total')).toHaveText('99 / 100')
-  const sup = await session(browser, 'sup1')
-  await sup.goto('/campanas/SYN?ver=resultados')
+  const sup = await session(browser, 'admin1')
+  await sup.goto('/estudios/SYN?ver=resultados')
   await sup.getByRole('button', { name: 'Cargar resultados' }).click()
   await expect(sup.getByRole('button', { name: 'Vigentes (2)' })).toBeVisible()
   const now = await csvOf(sup, 'CSV por participante')
-  // La adjudicación anterior dejó de ser vigente al reabrir una de sus fuentes.
+  // La revisión anterior dejó de ser vigente al reabrir una de sus fuentes.
   await sup.getByRole('button', { name: 'Históricos (2)' }).click()
   const old = await csvOf(sup, 'CSV por participante')
   const e02 = [...old, ...now].filter((r) => r.evaluator_id === 'E02').map((r) => [r.evaluation_revision, r.total_score])
@@ -339,13 +339,13 @@ test('evaluación reabierta: copia editable y original intacta', async ({ browse
   expect(old.map((r) => [r.record_type, r.not_current_reason])).toEqual([['adjudication', 'sources_changed'], ['evaluation', 'revision_replaced']])
 })
 
-test('campaña donde elige el primer evaluador: confirma los intentos y puntúa', async ({ browser }) => {
-  const sup = await session(browser, 'sup1')
-  await sup.getByRole('button', { name: 'Crear campaña' }).click()
+test('estudio donde elige el primer evaluador: confirma los intentos y puntúa', async ({ browser }) => {
+  const sup = await session(browser, 'admin1')
+  await sup.getByRole('button', { name: 'Crear estudio' }).click()
   await sup.getByLabel('Código').fill('SYN-R')
   await sup.getByLabel('Nombre').fill('Elige evaluador')
   await sup.getByLabel(/El primer evaluador asignado/).check()
-  await sup.getByRole('dialog').getByRole('button', { name: 'Crear campaña' }).click()
+  await sup.getByRole('dialog').getByRole('button', { name: 'Crear estudio' }).click()
   await sup.getByRole('link', { name: 'SYN-R' }).click()
   await openFolder(sup, FOLDER)
   await registerAll(sup, 2)

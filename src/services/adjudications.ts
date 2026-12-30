@@ -11,13 +11,13 @@ export const listCampaignAdjudications = (campaignId: string) => list<Adjudicati
 export const getAdjudication = (id: string) => getOne<Adjudication>('adjudications', id)
 
 export class StaleSourcesError extends Error {
-  constructor() { super('Las evaluaciones de este caso cambiaron mientras trabajaba. Esta adjudicación ya no es vigente: vuelva a la lista y abra la nueva.') }
+  constructor() { super('Las evaluaciones de este caso cambiaron mientras trabajaba. Esta revisión ya no es vigente: vuelva a la lista y abra la nueva.') }
 }
 
 const opening = new Map<string, Promise<Adjudication>>()
 
 /**
- * Abre o crea la adjudicación de estas evaluaciones exactas. Dos llamadas
+ * Abre o crea la revisión de estas evaluaciones exactas. Dos llamadas
  * simultáneas comparten el resultado. Nunca devuelve una con otras fuentes.
  */
 export async function openAdjudication(actor: UserProfile, c: Case, evaluations: readonly Evaluation[], agreed: DecisionMap): Promise<Adjudication> {
@@ -26,7 +26,7 @@ export async function openAdjudication(actor: UserProfile, c: Case, evaluations:
   const running = opening.get(id) ?? createOrRead(id, actor, c, sources, agreed).finally(() => opening.delete(id))
   opening.set(id, running)
   const found = await running
-  if (!sameSources(found.based_on, sources) || found.case_id !== c.case_id) throw new Error('La adjudicación encontrada no corresponde a estas evaluaciones. No se abrió: avise a un administrador.')
+  if (!sameSources(found.based_on, sources) || found.case_id !== c.case_id) throw new Error('La revisión encontrada no corresponde a estas evaluaciones. No se abrió: avise a un administrador.')
   return found
 }
 
@@ -42,7 +42,7 @@ async function createOrRead(id: string, actor: UserProfile, c: Case, sources: st
   try {
     await setDoc(ref('adjudications', id), { ...draft, created_at: serverTimestamp(), updated_at: serverTimestamp() })
   } catch (e) {
-    // Otra pestaña u otro adjudicador pudo crearla un instante antes.
+    // Otra pestaña u otro revisor pudo crearla un instante antes.
     const other = await getAdjudication(id)
     if (other) return other
     throw isDenied(e) ? new StaleSourcesError() : e
@@ -56,7 +56,7 @@ async function write(a: Adjudication, change: (tx: Parameters<Parameters<typeof 
   try {
     await runTransaction(db, async (tx) => {
       const server = (await tx.get(target)).data() as Adjudication
-      if (server.seq !== a.seq) throw new Error('Otra sesión modificó esta adjudicación. Vuelva a abrirla.')
+      if (server.seq !== a.seq) throw new Error('Otra sesión modificó esta revisión. Vuelva a abrirla.')
       tx.update(target, { ...change(tx), seq: a.seq + 1, updated_at: serverTimestamp() })
     })
   } catch (e) {

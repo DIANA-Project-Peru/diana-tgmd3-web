@@ -1,4 +1,4 @@
-# 08 · Manual de administración y supervisión
+# 08 · Manual de administración y revisión
 
 ## Usuarios (administrador)
 
@@ -9,16 +9,15 @@
 
 | Rol | Puede |
 |---|---|
-| Administrador | Todo lo del supervisor, y gestionar usuarios |
-| Supervisor | Campañas, casos, intentos, asignaciones, resultados |
+| Administrador | Usuarios, estudios, casos, intentos, asignaciones, resultados |
 | Evaluador | Solo lo que tiene asignado |
-| Adjudicador | Comparar evaluaciones enviadas y registrar la decisión final |
+| Revisor | Comparar evaluaciones enviadas y registrar la decisión final |
 
-Una persona que evalúa no debe recibir además otro rol: supervisores y adjudicadores leen evaluaciones enviadas.
+Una persona que evalúa no debe recibir además otro rol: administradores y revisores leen evaluaciones enviadas.
 
-## Preparar una campaña
+## Preparar un estudio
 
-1. **Crear campaña**, con código corto y quién elige los intentos cuando hay repeticiones adicionales.
+1. **Inicio** abre el único estudio activo. Si aún no hay estudios, el primer acceso del administrador a Inicio crea DIANA automáticamente. Para un estudio adicional, use **Estudios → Crear estudio**. Elija quién confirma los intentos adicionales.
 2. En **Participantes**, abra la carpeta completa, marque quiénes entran (puede buscar o filtrar) y pulse «Registrar». Se guardan códigos, huellas y tiempos.
 3. En **Preparación**, elija los intentos pendientes ([protocolo](15_PROTOCOLO_SELECCION_INTENTOS.md)) y registre la lateralidad que conste. Hágalo antes de asignar: ambas cosas quedan fijas al empezar.
 4. Seleccione participantes, elija un evaluador y pulse **Asignar**. Repita con otro evaluador para una evaluación independiente.
@@ -26,7 +25,7 @@ Una persona que evalúa no debe recibir además otro rol: supervisores y adjudic
 
 ## Seguimiento
 
-La franja superior resume la campaña. «Asignaciones» muestra avance, incidencias y última actividad, sin respuestas.
+La franja superior resume el estudio. «Asignaciones» muestra avance, incidencias y última actividad, sin respuestas.
 
 | Necesidad | Acción |
 |---|---|
@@ -35,13 +34,13 @@ La franja superior resume la campaña. «Asignaciones» muestra avance, incidenc
 | Corregir el CSV, el video, la pareja o la lateralidad después de empezar | **Crear versión nueva**: los evaluadores empiezan de cero; lo anterior se conserva |
 | Corregir la pareja antes de empezar | **Cambiar intentos** |
 
-## Adjudicación
+## Revisión
 
-Un participante aparece cuando tiene dos o tres evaluaciones enviadas y ninguna pendiente. El adjudicador ve los mismos segmentos, compara y justifica cada discrepancia. Los acuerdos se proponen; cambiarlos también exige justificación. Los evaluadores aparecen como A, B y C.
+Un participante aparece cuando tiene dos o tres evaluaciones enviadas y ninguna pendiente. El revisor ve los mismos segmentos, compara y justifica cada discrepancia. Los acuerdos se proponen; cambiarlos también exige justificación. Los evaluadores aparecen como A, B y C.
 
 Para resolver discrepancias hay que tener el video y el CSV del caso, verificados. Si todos coinciden, se puede cerrar sin abrirlo.
 
-Si después se reabre, retira o añade un evaluador, la adjudicación anterior pasa a «históricas», donde se puede consultar, y habrá que hacer otra.
+Si después se reabre, retira o añade un evaluador, la revisión anterior pasa a «históricas», donde se puede consultar, y habrá que hacer otra.
 
 ## Exportar
 
@@ -50,7 +49,7 @@ Si después se reabre, retira o añade un evaluador, la adjudicación anterior p
 | Conjunto | Contiene |
 |---|---|
 | Vigentes | Puntuaciones originales, última revisión, versión activa |
-| Adjudicados | Decisión final de adjudicaciones vigentes |
+| Revisados | Decisión final de revisiones vigentes |
 | Históricos | Todo lo demás, con `not_current_reason` |
 
 **No los una sin filtrar por `record_type` e `is_current`.**
@@ -64,6 +63,6 @@ Si después se reabre, retira o añade un evaluador, la adjudicación anterior p
 | `asignaciones` | asignación, también las no enviadas, con incidencias |
 | `registros.json` | todo, con segmentos, intentos y lateralidad |
 
-- Si aparece «Antes de usar estos resultados», léalo: indica casos incompletos o sin adjudicar.
+- Si aparece «Antes de usar estos resultados», léalo: indica casos incompletos o sin revisar.
 - `NA` es un puntaje no computable, nunca cero.
 - Los CSV llevan BOM UTF-8 para Excel. En R: `read.csv(archivo, fileEncoding = "UTF-8-BOM")`. En pandas: `read_csv(archivo)`, que lee `NA` como dato faltante.

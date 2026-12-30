@@ -38,7 +38,7 @@ export function PreparationTab({ data: { campaign, cases }, reload }: { data: Ca
               <button type="button" aria-pressed={show === 'all'} onClick={() => setShow('all')}>Todos ({withChoice.length})</button>
             </div>
             <span className="spacer" />
-            {pending.length > 0 && <Link className="button primary" to={`/campanas/${campaign.campaign_id}/intentos/${pending[0].c.case_id}`}>Elegir intentos: empezar</Link>}
+            {pending.length > 0 && <Link className="button primary" to={`/estudios/${campaign.campaign_id}/intentos/${pending[0].c.case_id}`}>Elegir intentos: empezar</Link>}
           </div>
           {rows.length === 0 ? <p className="muted">No quedan selecciones pendientes.</p> : (
             <DataTable>
@@ -47,7 +47,7 @@ export function PreparationTab({ data: { campaign, cases }, reload }: { data: Ca
                 <tr key={c.case_id}><td><b>{c.video_id}</b></td>
                   <td>{skills.map((s) => `${names.get(s)} (${segmentsOf(c.segments, s).length})`).join(', ')}</td>
                   <td><Badge tone={c.started ? 'info' : c.selection_state === 'confirmed' ? 'ok' : 'wait'}>{c.started ? 'Congelada: ya se está evaluando' : c.selection_state === 'confirmed' ? 'Confirmada' : 'Pendiente'}</Badge></td>
-                  <td className="right">{!c.started && <Link className="button" to={`/campanas/${campaign.campaign_id}/intentos/${c.case_id}`}>{c.selection_state === 'pending' ? 'Elegir intentos' : 'Cambiar intentos'}</Link>}</td></tr>
+                  <td className="right">{!c.started && <Link className="button" to={`/estudios/${campaign.campaign_id}/intentos/${c.case_id}`}>{c.selection_state === 'pending' ? 'Elegir intentos' : 'Cambiar intentos'}</Link>}</td></tr>
               ))}</tbody>
             </DataTable>
           )}

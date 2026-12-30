@@ -56,12 +56,12 @@ export function useVerification(expected: Expected | null): Verification | null 
   if (!item) return { state: 'missing', message: `Seleccione la carpeta de videos para continuar. Debe contener ${expected.video_id}.mp4 y ${expected.video_id}.csv.`, item: null }
   if (!item.ready) return { state: 'invalid', message: item.issues.filter((i) => i.severity === 'error').map((i) => i.message).join(' '), item }
   if (item.csvSha256 !== expected.csv_sha256) {
-    return { state: 'csv_changed', item, message: 'La segmentación ha cambiado: el CSV de este equipo no es el que se registró para el caso. No se mezclan segmentaciones: avise a su supervisor, que puede entregarle el archivo correcto o crear una versión nueva.' }
+    return { state: 'csv_changed', item, message: 'La segmentación ha cambiado: el CSV de este equipo no es el que se registró para el caso. No se mezclan segmentaciones: avise a su administrador, que puede entregarle el archivo correcto o crear una versión nueva.' }
   }
   const current = run?.item === item ? run : null
   if (current?.error) return { state: 'failed', message: current.error, item }
   const sha = cached ?? current?.sha
   if (!sha) return { state: 'verifying', progress: current?.progress ?? 0, item }
-  if (sha !== expected.video_sha256) return { state: 'video_changed', item, message: 'El video no corresponde a la evaluación registrada: la huella SHA-256 no coincide. Avise a su supervisor.' }
+  if (sha !== expected.video_sha256) return { state: 'video_changed', item, message: 'El video no corresponde a la evaluación registrada: la huella SHA-256 no coincide. Avise a su administrador.' }
   return { state: 'verified', item: item as LocalItem & { video: File } }
 }

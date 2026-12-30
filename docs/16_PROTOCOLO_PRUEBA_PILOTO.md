@@ -12,7 +12,7 @@ Comprobar que el procedimiento funciona con personas y descubrir qué criterios 
 |---|---|
 | Participantes | 8: seis directos y dos con intentos adicionales |
 | Evaluadores independientes | 2 |
-| Supervisor / adjudicador | 1 / 1, personas distintas de los evaluadores |
+| Administrador / revisor | 1 / 1, personas distintas de los evaluadores |
 | Evaluaciones | 16 |
 | Intentos observados | 416 (8 × 26 × 2) |
 | Decisiones | 1.600 como máximo |
@@ -31,14 +31,14 @@ La lista de participantes la guarda el investigador responsable fuera de este re
 
 ## Procedimiento
 
-1. **Supervisor.** Crea la campaña con «Un supervisor, antes de evaluar». Abre la carpeta completa y marca solo los ocho.
-2. **Supervisor.** En «Preparación», elige los intentos y registra la lateralidad.
-3. **Supervisor.** Asigna los ocho a cada evaluador.
+1. **Administrador.** Crea el estudio con «Un administrador, antes de evaluar». Abre la carpeta completa y marca solo los ocho.
+2. **Administrador.** En «Preparación», elige los intentos y registra la lateralidad.
+3. **Administrador.** Asigna los ocho a cada evaluador.
 4. **Evaluadores.** Trabajan por separado, sin comentar respuestas. ◆ Cada uno en un orden distinto. ◆ Descanso tras dos participantes seguidos.
 5. **Incidencias.** Si un video o un tiempo falla, «Informar incidencia» y seguir con otro.
-6. **Cierre.** Cuando ambos envían, el caso pasa al adjudicador.
-7. **Adjudicador.** Resuelve cada discrepancia viendo el video y la justifica.
-8. **Supervisor.** «Resultados → Exportar todo (ZIP)» y guarda el archivo con su manifiesto.
+6. **Cierre.** Cuando ambos envían, el caso pasa al revisor.
+7. **Revisor.** Resuelve cada discrepancia viendo el video y la justifica.
+8. **Administrador.** «Resultados → Exportar todo (ZIP)» y guarda el archivo con su manifiesto.
 
 ### Criterios con lateralidad
 

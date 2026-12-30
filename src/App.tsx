@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react'
-import { createBrowserRouter, Navigate, Outlet, RouterProvider } from 'react-router-dom'
+import { useParams, useLocation, createBrowserRouter, Navigate, Outlet, RouterProvider } from 'react-router-dom'
 import type { Role } from './domain/model.ts'
 import { BlockedPage } from './pages/BlockedPage.tsx'
 import { Layout } from './pages/Layout.tsx'
@@ -16,7 +16,17 @@ const CampaignPage = lazy(() => import('./pages/CampaignPage.tsx').then((m) => (
 const SelectionPage = lazy(() => import('./pages/SelectionPage.tsx').then((m) => ({ default: m.SelectionPage })))
 const AdjudicationPage = lazy(() => import('./pages/AdjudicationPage.tsx').then((m) => ({ default: m.AdjudicationPage })))
 
-const HOME: Record<Role, string> = { rater: '/evaluaciones', adjudicator: '/campanas', supervisor: '/campanas', admin: '/campanas' }
+const HOME: Record<Role, string> = { rater: '/evaluaciones', adjudicator: '/inicio', admin: '/inicio' }
+
+function StudyRoute() {
+  const { id } = useParams()
+  return <CampaignPage key={id} />
+}
+
+function LegacyStudy() {
+  const { pathname, search } = useLocation()
+  return <Navigate replace to={pathname.replace('/campanas', '/estudios').replace('/adjudicar/', '/revisar/') + search} />
+}
 
 function Home() { return <Navigate replace to={HOME[useProfile().role]} /> }
 
@@ -30,9 +40,10 @@ const router = createBrowserRouter([{
   element: <Layout />,
   children: [
     { element: <Only roles={['rater']} />, children: [{ path: '/evaluaciones', element: <RaterHome /> }, { path: '/evaluar/:id', element: <EvaluatePage /> }] },
-    { element: <Only roles={['admin', 'supervisor', 'adjudicator']} />, children: [{ path: '/campanas', element: <CampaignsPage /> }, { path: '/campanas/:id', element: <CampaignPage /> }, { path: '/campanas/:id/adjudicar/:caseId', element: <AdjudicationPage /> }] },
-    { element: <Only roles={['admin', 'supervisor']} />, children: [{ path: '/campanas/:id/intentos/:caseId', element: <SelectionPage /> }] },
+    { element: <Only roles={['admin', 'adjudicator']} />, children: [{ path: '/inicio', element: <CampaignsPage home /> }, { path: '/estudios', element: <CampaignsPage /> }, { path: '/estudios/:id', element: <StudyRoute /> }, { path: '/estudios/:id/revisar/:caseId', element: <AdjudicationPage /> }] },
+    { element: <Only roles={['admin']} />, children: [{ path: '/estudios/:id/intentos/:caseId', element: <SelectionPage /> }] },
     { element: <Only roles={['admin']} />, children: [{ path: '/usuarios', element: <UsersPage /> }] },
+    { path: '/campanas/*', element: <LegacyStudy /> },
     { path: '*', element: <Home /> },
   ],
 }])

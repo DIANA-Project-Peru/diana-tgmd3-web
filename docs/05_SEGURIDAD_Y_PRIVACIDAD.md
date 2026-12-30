@@ -33,7 +33,7 @@ Las reglas de Firestore son la única barrera real; la interfaz solo las refleja
 | Cuenta deshabilitada con sesión abierta | Cada operación comprueba el estado |
 | Leer respuestas de otro evaluador | Denegado por documento y por consulta |
 | Modificar tras enviar | Denegado siempre; reabrir crea otro documento |
-| Adjudicador que evaluó el caso | Denegado |
+| Revisor que evaluó el caso | Denegado |
 | Adjudicación con fuentes incompletas o caducadas | El servidor recalcula su id y la contrasta con el plantel vigente |
 | Eventos de auditoría inventados | Cada evento debe estar enlazado desde el documento que cambia en ese lote |
 | Operación crítica sin rastro | Exige un evento de auditoría en el mismo lote, con hora del servidor y autor reales |
@@ -47,12 +47,12 @@ Las reglas de Firestore son la única barrera real; la interfaz solo las refleja
 
 ## Límites conocidos
 
-- Los supervisores leen evaluaciones enviadas antes de que terminen las demás. No pueden evaluar con esa cuenta; no dé ese rol a quien aún evalúa.
+- Los administradores leen evaluaciones enviadas antes de que terminen las demás. No pueden evaluar con esa cuenta; no dé ese rol a quien aún evalúa.
 - Quien administra el proyecto en la consola de Firebase puede leer y cambiar todo, sin pasar por las reglas.
-- **Cegamiento.** Un evaluador puede deducir por `started` que otra persona empezó el caso. Si la campaña usa «el primer evaluador elige», los demás ven además su identificador interno (no su nombre ni código). Con elección por supervisor eso no ocurre.
+- **Cegamiento.** Un evaluador puede deducir por `started` que otra persona empezó el caso. Si el estudio usa «el primer evaluador elige», los demás ven además su identificador interno (no su nombre ni código). Con elección por administrador eso no ocurre.
 - Un evaluador retirado sigue pudiendo leer el caso y sus propias evaluaciones, no las ajenas.
-- No hay permisos por campaña: un supervisor ve todas.
-- La declaración de material verificado la hace el navegador del adjudicador. Las reglas comprueban que cita las huellas del caso, no que el archivo existiera ni que se haya visto.
+- No hay permisos por estudio. Un administrador ve todos los estudios.
+- La declaración de material verificado la hace el navegador del revisor. Las reglas comprueban que cita las huellas del caso, no que el archivo existiera ni que se haya visto.
 - El tiempo activo y la versión de la aplicación también los declara el navegador.
 - Las reglas no limitan la longitud de cada nota; lo hace la interfaz.
 - `npm audit` señala dos grupos. El primero son herramientas de desarrollo (`firebase-tools` y sus dependencias: `tar`, `basic-ftp`, `re2` y otras), que solo se ejecutan en el equipo de desarrollo y no se publican. El segundo es `@grpc/grpc-js`, dependencia de Firebase para Node. No forma parte de la aplicación compilada. Se corrige con Firebase 13, cuyas herramientas de prueba exigen Node 24.

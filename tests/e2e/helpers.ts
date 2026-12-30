@@ -1,8 +1,8 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, type Page } from '@playwright/test'
 
-export async function login(page: Page, user: string) {
-  await page.goto('/')
+export async function login(page: Page, user: string, start?: string) {
+  await page.goto(start ?? (user === 'admin1' || user === 'adj1' ? '/estudios' : '/'))
   await page.getByLabel('Correo electrónico').fill(`${user}@demo.test`)
   await page.getByLabel('Contraseña').fill('demo-1234')
   await page.getByRole('button', { name: 'Iniciar sesión' }).click()

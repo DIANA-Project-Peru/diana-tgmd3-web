@@ -46,15 +46,15 @@ test('acceso: marca, fuentes propias, contraseña visible y recuperación', asyn
   await accessible(page, 'acceso')
 })
 
-test('gestión: campañas vacías y con avance, usuarios con filtros y menú de perfil', async ({ browser }) => {
+test('gestión: estudios vacíos y con avance, usuarios con filtros y menú de perfil', async ({ browser }) => {
   const page = await session(browser, 'admin1')
-  await expect(page.getByRole('heading', { name: 'Todavía no hay campañas' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Crear campaña' })).toHaveCount(1)
-  await accessible(page, 'campañas vacías')
-  await page.getByRole('button', { name: 'Crear campaña' }).click()
+  await expect(page.getByRole('heading', { name: 'Todavía no hay estudios' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Crear estudio' })).toHaveCount(1)
+  await accessible(page, 'estudios vacíos')
+  await page.getByRole('button', { name: 'Crear estudio' }).click()
   await page.getByLabel('Código').fill('DIS')
   await page.getByLabel('Nombre').fill('Rediseño')
-  await page.getByRole('dialog').getByRole('button', { name: 'Crear campaña' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Crear estudio' }).click()
   await page.getByRole('link', { name: 'DIS' }).click()
   await openFolder(page, FOLDER)
   await registerAll(page, 6)
@@ -63,14 +63,14 @@ test('gestión: campañas vacías y con avance, usuarios con filtros y menú de 
   await page.getByRole('combobox', { name: 'Evaluador' }).selectOption('rater1')
   await page.getByRole('button', { name: 'Asignar 6' }).click()
   await expect(page.getByText(/recibió 6 participantes/)).toBeVisible()
-  for (const tab of ['Participantes', 'Preparación', 'Asignaciones', 'Adjudicación', 'Resultados', 'Registro']) {
+  for (const tab of ['Participantes', 'Preparación', 'Asignaciones', 'Revisiones', 'Resultados', 'Registro']) {
     await page.getByRole('button', { name: tab, exact: true }).click()
     await page.waitForLoadState('networkidle')
     await accessible(page, tab)
     for (const [width, height] of SIZES) { await page.setViewportSize({ width, height }); expect(await overflow(page), `${tab} ${width}`).toBeLessThanOrEqual(0) }
     await page.setViewportSize({ width: 1366, height: 768 })
   }
-  await page.getByRole('link', { name: 'Campañas', exact: true }).click()
+  await page.getByRole('link', { name: 'Estudios', exact: true }).click()
   await expect(row(page, 'DIS')).toContainText('0 de 6 · faltan 6')
   await expect(row(page, 'DIS').getByRole('cell', { name: '6', exact: true })).toBeVisible()
 
@@ -93,7 +93,7 @@ test('gestión: campañas vacías y con avance, usuarios con filtros y menú de 
   await expect(page.locator('.menu-panel')).toHaveCount(0)
   await expect(menu).toBeFocused()
   await page.getByRole('button', { name: 'Ayuda' }).click()
-  await expect(page.getByRole('dialog', { name: 'Ayuda' })).toContainText('Cree una campaña')
+  await expect(page.getByRole('dialog', { name: 'Ayuda' })).toContainText('Abra el estudio')
 })
 
 test('solo se puntúa el intento en pantalla, y 1 y 0 se ven igual al elegirlos', async ({ browser }) => {

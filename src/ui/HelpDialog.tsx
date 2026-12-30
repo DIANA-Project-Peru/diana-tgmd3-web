@@ -12,16 +12,16 @@ const STEPS: Record<'rater' | 'adjudicator' | 'manager', string[]> = {
     'Cuando aparezca «Guardado», puede cerrar y seguir otro día. Al completar todo, use «Revisar y enviar».',
   ],
   adjudicator: [
-    'Entre en una campaña y elija un participante listo para adjudicar.',
+    'Entre en un estudio y elija un participante listo para revisar.',
     'Abra la carpeta de videos: sin el material verificado no se pueden resolver discrepancias.',
     'Recorra la lista, observe el intento, decida y justifique. Los evaluadores aparecen como A, B y C.',
-    'Cierre la adjudicación cuando no queden casillas por decidir ni por justificar.',
+    'Cierre la revisión cuando no queden casillas por decidir ni por justificar.',
   ],
   manager: [
-    'Cree una campaña y registre los participantes desde su carpeta local.',
+    'Abra el estudio desde Inicio y registre los participantes desde su carpeta local.',
     'En «Preparación», elija los intentos cuando haya repeticiones de más y registre la lateralidad que conste.',
     'Asigne los evaluadores en «Participantes» y siga su avance en «Asignaciones».',
-    'Cuando terminen, un adjudicador resuelve las discrepancias y usted exporta desde «Resultados».',
+    'Cuando terminen, un revisor resuelve las discrepancias y usted exporta desde «Resultados».',
   ],
 }
 

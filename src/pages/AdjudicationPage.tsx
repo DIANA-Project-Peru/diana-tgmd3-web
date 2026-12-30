@@ -36,15 +36,15 @@ export function AdjudicationPage() {
     if (record) {
       // Consulta: muestra las fuentes que se usaron entonces, no las actuales.
       const adjudication = await getAdjudication(record)
-      if (!adjudication || adjudication.case_id !== caseId) throw new Error('La adjudicación no existe.')
+      if (!adjudication || adjudication.case_id !== caseId) throw new Error('La revisión no existe.')
       const evaluations = (await Promise.all(adjudication.based_on.map(getEvaluation))).filter((e): e is Evaluation => e !== null)
       return { value, evaluations, adjudication, historical: adjudicationStatus(adjudication, value, all), readOnly: true }
     }
-    if (profile.role !== 'adjudicator') throw new Error('Solo un adjudicador puede abrir una adjudicación.')
+    if (profile.role !== 'adjudicator') throw new Error('Solo un revisor puede abrir una revisión.')
     const expected = expectedSources(value, all)
     if (value.status !== 'active') throw new Error('Este caso fue sustituido por una versión nueva.')
     if (!expected.complete || expected.ids.length < 2) throw new Error('Todavía faltan evaluaciones por enviar en este caso.')
-    if (expected.ids.length > 3) throw new Error('La adjudicación admite hasta tres evaluadores vigentes por caso.')
+    if (expected.ids.length > 3) throw new Error('La revisión admite hasta tres evaluadores vigentes por caso.')
     const submitted = await listCaseSubmitted(caseId)
     const evaluations = expected.ids.flatMap((x) => submitted.filter((e) => e.evaluation_id === x))
     if (evaluations.length !== expected.ids.length) throw new Error('Las evaluaciones cambiaron mientras se cargaban. Vuelva a intentarlo.')
@@ -110,17 +110,17 @@ function Desk({ value: c, evaluations, adjudication, historical, readOnly }: Des
   return (
     <>
       <div className="work-top">
-        <Link className="button" to={`/campanas/${c.campaign_id}?ver=adjudicacion`} onClick={(e) => { if (dirty && !window.confirm('Hay cambios sin guardar. ¿Salir?')) e.preventDefault() }}>← Adjudicación</Link><strong>{c.video_id}</strong>
+        <Link className="button" to={`/estudios/${c.campaign_id}?ver=adjudicacion`} onClick={(e) => { if (dirty && !window.confirm('Hay cambios sin guardar. ¿Salir?')) e.preventDefault() }}>← Revisión</Link><strong>{c.video_id}</strong>
         <span>{discrepant.length} {discrepant.length === 1 ? 'discrepancia' : 'discrepancias'} de {comparison.length} casillas</span>
-        <span role="status" className={`save ${dirty ? 'pending' : 'saved'}`}>{final ? 'Adjudicación cerrada' : dirty ? 'Sin guardar' : 'Guardado'}</span>
+        <span role="status" className={`save ${dirty ? 'pending' : 'saved'}`}>{final ? 'Revisión cerrada' : dirty ? 'Sin guardar' : 'Guardado'}</span>
         <span data-testid="material" className={`save ${ready ? 'saved' : 'pending'}`}>{ready ? 'Material audiovisual verificado.' : verification.state === 'verifying' ? 'Verificando integridad del video…' : needsVideo ? 'Falta verificar el video' : 'Video no necesario'}</span>
         <span className="spacer" />
         {mine && <button type="button" disabled={!dirty || action.busy} onClick={() => void action.run(save)}>Guardar</button>}
-        {mine && <button type="button" className="primary" disabled={action.busy || !canClose} onClick={() => { if (window.confirm('Al cerrar la adjudicación ya no podrá modificarse. ¿Continuar?')) void action.run(close) }}>Cerrar adjudicación</button>}
+        {mine && <button type="button" className="primary" disabled={action.busy || !canClose} onClick={() => { if (window.confirm('Al cerrar la revisión ya no podrá modificarse. ¿Continuar?')) void action.run(close) }}>Cerrar revisión</button>}
       </div>
       {action.error && <p className="banner bad" role="alert">{action.error}</p>}
       {historical && <p className="banner">Registro histórico, solo consulta. {REASON_NOT_CURRENT[historical]}.</p>}
-      {!final && !readOnly && !mine && <p className="banner">Esta adjudicación la lleva {draft.adjudicator_code}. Aquí es de solo lectura.</p>}
+      {!final && !readOnly && !mine && <p className="banner">Esta revisión la lleva {draft.adjudicator_code}. Aquí es de solo lectura.</p>}
       {timing?.problem && item && <p className="banner bad" role="alert">{timing.problem}</p>}
       {mine && needsVideo && !ready && <p className="banner">Para resolver discrepancias debe tener el video del caso, verificado, en este equipo.</p>}
       {mine && !needsVideo && <p className="banner">Los evaluadores coinciden en todo: puede cerrar sin abrir el video. Para cambiar un acuerdo sí deberá verificarlo.</p>}
@@ -141,13 +141,13 @@ function Desk({ value: c, evaluations, adjudication, historical, readOnly }: Des
             <SegmentPlayer
               ref={player} file={item.video} fps={c.fps} segment={{ ...segment, label: `${skill.name_es} · Intento ${trial === 't1' ? 1 : 2}` }}
               onDuration={(seconds) => setTiming({ file: item.video, problem: checkDuration(c.segments, seconds)[0]?.message ?? '' })}
-              onFailure={() => { setTiming({ file: item.video, problem: 'El video no se puede reproducir; no es posible adjudicar con él.' }); void recheck(item) }}
+              onFailure={() => { setTiming({ file: item.video, problem: 'El video no se puede reproducir; no es posible revisar con él.' }); void recheck(item) }}
               wide={wide} onWide={() => setWide(!wide)}
               marks={evaluations.flatMap((e, i) => (e.evidence[slot] === undefined ? [] : [{ time: e.evidence[slot]!, text: letter(i), label: `Evaluador ${letter(i)}`, active: true }]))}
             />
           ) : <VerificationNotice value={verification} />}
         </div>
-        <section className="work-side" aria-label="Decisión de adjudicación">
+        <section className="work-side" aria-label="Decisión de revisión">
           <header className="work-head"><h3>Criterio {criterion.number}</h3><button type="button" disabled={!nextOpen} onClick={() => setSlot(nextOpen!)}>Siguiente por resolver →</button></header>
           <p>{criterion.es_text}</p>
           <LateralityBadge laterality={lateralityOf(c)} aspects={aspect ? [aspect] : []} />

@@ -4,13 +4,12 @@
 import type { DecisionMap, SkillId, SlotKey } from './tgmd3/types.ts'
 import { Sha256 } from './sha256.ts'
 
-export type Role = 'admin' | 'supervisor' | 'rater' | 'adjudicator'
-export const ROLES: readonly Role[] = ['admin', 'supervisor', 'rater', 'adjudicator']
+export type Role = 'admin' | 'rater' | 'adjudicator'
+export const ROLES: readonly Role[] = ['admin', 'rater', 'adjudicator']
 export const ROLE_LABEL: Record<Role, string> = {
   admin: 'Administrador',
-  supervisor: 'Supervisor',
   rater: 'Evaluador',
-  adjudicator: 'Adjudicador',
+  adjudicator: 'Revisor',
 }
 
 export interface UserProfile {
@@ -123,7 +122,7 @@ export interface Case {
   selection_state: 'pending' | 'confirmed'
   selection_source: 'auto' | 'supervisor' | 'rater' | null
   selected_by: string | null
-  /** Evaluador autorizado a confirmar la pareja (campañas en modo `rater`). */
+  /** Evaluador autorizado a confirmar la pareja (estudios en modo `rater`). */
   selection_delegate: string | null
   required_slots: SlotKey[]
   /** Se congela con `started`, como la pareja de intentos. */
@@ -138,7 +137,7 @@ export interface Case {
 
 /**
  * Evaluadores vigentes de un caso y su revisión. Solo lo leen dirección y
- * adjudicación: el caso, que sí leen los evaluadores, no revela quién más puntúa.
+ * revisión: el caso, que sí leen los evaluadores, no revela quién más puntúa.
  */
 export interface Roster {
   case_id: string
@@ -206,7 +205,7 @@ export interface Evaluation {
 }
 
 /**
- * `verified`: el equipo del adjudicador tenía el MP4 y el CSV del caso.
+ * `verified`: el equipo del revisor tenía el MP4 y el CSV del caso.
  * `not_required`: no había discrepancias y no se cambió ningún acuerdo.
  */
 export interface AdjudicationMaterial {
@@ -265,14 +264,14 @@ export const ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$/
 export const caseIdFor = (campaignId: string, videoId: string, version: number) => `${campaignId}__${videoId}__v${version}`
 export const assignmentIdFor = (caseId: string, uid: string) => `${caseId}__${uid}`
 export const evaluationIdFor = (caseId: string, uid: string, revision: number) => `${caseId}__${uid}__r${revision}`
-/** Orden canónico de las fuentes de una adjudicación. */
+/** Orden canónico de las fuentes de una revisión. */
 export const canonicalSources = (evaluationIds: readonly string[]) => [...new Set(evaluationIds)].sort()
 
 export const sameSources = (a: readonly string[], b: readonly string[]) =>
   canonicalSources(a).join('|') === canonicalSources(b).join('|')
 
 /**
- * Identidad de una adjudicación: SHA-256 de sus fuentes exactas en orden
+ * Identidad de una revisión: SHA-256 de sus fuentes exactas en orden
  * canónico. Cada `evaluation_id` incluye caso, versión, evaluador y revisión.
  * Las reglas recalculan este id y rechazan cualquier otro.
  */

@@ -6,11 +6,10 @@ const HEADERS = { Authorization: 'Bearer owner', 'Content-Type': 'application/js
 export const PASSWORD = 'demo-1234'
 export const USERS = [
   { uid: 'admin1', code: 'ADM01', role: 'admin', display_name: 'Administración Demo' },
-  { uid: 'sup1', code: 'SUP01', role: 'supervisor', display_name: 'Supervisión Demo' },
   { uid: 'rater1', code: 'E01', role: 'rater', display_name: 'Evaluador Demo 1' },
   { uid: 'rater2', code: 'E02', role: 'rater', display_name: 'Evaluador Demo 2' },
   { uid: 'rater3', code: 'E05', role: 'rater', display_name: 'Evaluador Demo 3' },
-  { uid: 'adj1', code: 'ADJ01', role: 'adjudicator', display_name: 'Adjudicación Demo' },
+  { uid: 'adj1', code: 'ADJ01', role: 'adjudicator', display_name: 'Revisión Demo' },
 ]
 
 async function call(url, method, body) {

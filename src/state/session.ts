@@ -5,7 +5,7 @@ export type SessionState =
   | { kind: 'loading' }
   | { kind: 'anonymous' }
   /** Cuenta sin perfil o deshabilitada: no puede leer nada más. */
-  | { kind: 'blocked'; email: string; uid: string; reason: 'no_profile' | 'disabled' | 'unreachable' }
+  | { kind: 'blocked'; email: string; uid: string; reason: 'no_profile' | 'disabled' | 'retired' | 'unreachable' }
   | { kind: 'active'; profile: UserProfile }
 
 export interface SessionApi {

@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
 import type { Campaign, SelectionMode } from '../domain/model.ts'
 import { listCampaignAssignments } from '../services/assignments.ts'
 import { createCampaign, listCampaigns } from '../services/campaigns.ts'
@@ -17,28 +17,43 @@ const STEPS: [string, string][] = [
   ['Registrar participantes', 'Desde una carpeta local con cada MP4 y su CSV.'],
   ['Preparar', 'Elegir los intentos adicionales y anotar la lateralidad que conste.'],
   ['Asignar', 'Dos o más evaluadores independientes por participante.'],
-  ['Comparar y exportar', 'Adjudicar las discrepancias y descargar los resultados.'],
+  ['Comparar y exportar', 'Revisar las discrepancias y descargar los resultados.'],
 ]
 
-export function CampaignsPage() {
+export function CampaignsPage({ home = false }: { home?: boolean }) {
   const profile = useProfile()
   const manages = profile.role !== 'adjudicator'
-  const state = useAsync(listCampaigns)
+  const state = useAsync(useCallback(async () => {
+    const rows = await listCampaigns()
+    if (!home || !manages || rows.length) return rows
+    // El ID fijo evita duplicados entre dos pestañas del primer administrador.
+    try {
+      await createCampaign(profile, { campaign_id: 'DIANA', project: 'DIANA', name: 'Evaluación TGMD-3', selection_mode: 'supervisor' })
+    } catch (error) {
+      const existing = await listCampaigns()
+      if (existing.length) return existing
+      throw error
+    }
+    return listCampaigns()
+  }, [home, manages, profile]))
   const [adding, setAdding] = useState(false)
-  const create = <button type="button" className="primary" onClick={() => setAdding(true)}>Crear campaña</button>
+  const active = state.data?.filter(c => c.status === 'active')
+  const target = active?.length === 1 ? active[0] : state.data?.length === 1 ? state.data[0] : null
+  if (home && target) return <Navigate replace to={`/estudios/${target.campaign_id}`} />
+  const create = <button type="button" className="primary" onClick={() => setAdding(true)}>Crear estudio</button>
   return (
     <main className="page">
       <div className="page-head">
-        <div><h1>{manages ? 'Campañas' : 'Adjudicación'}</h1><p>{manages ? 'Cada campaña reúne participantes, evaluadores y resultados.' : 'Elija la campaña cuyas discrepancias va a resolver.'}</p></div>
+        <div><h1>{manages ? 'Estudios' : 'Revisiones'}</h1><p>{manages ? 'Cada estudio reúne participantes, evaluadores y resultados.' : 'Elija el estudio cuyas discrepancias va a resolver.'}</p></div>
         {manages && state.data !== null && state.data.length > 0 && create}
       </div>
       <Async state={state}>{(rows) => rows.length === 0 ? (
-        <EmptyState title="Todavía no hay campañas" action={manages && create} steps={manages ? STEPS : undefined}>
-          {manages ? 'Cree la primera para registrar participantes desde una carpeta local y asignarlos a sus evaluadores. Los videos nunca salen de su equipo.' : 'Cuando un supervisor cree una campaña, aparecerá aquí.'}
+        <EmptyState title="Todavía no hay estudios" action={manages && create} steps={manages ? STEPS : undefined}>
+          {manages ? 'Cree el primero para registrar participantes desde una carpeta local y asignarlos a sus evaluadores. Los videos nunca salen de su equipo.' : 'Cuando un administrador cree un estudio, aparecerá aquí.'}
         </EmptyState>
       ) : (
         <DataTable>
-          <thead><tr><th>Código</th><th>Campaña</th><th>Estado</th><th className="num">Participantes</th><th className="num">Evaluadores</th><th>Evaluaciones enviadas</th><th>Última actividad</th><th /></tr></thead>
+          <thead><tr><th>Código</th><th>Estudio</th><th>Estado</th><th className="num">Participantes</th><th className="num">Evaluadores</th><th>Evaluaciones enviadas</th><th>Última actividad</th><th /></tr></thead>
           <tbody>{rows.map((c) => <CampaignRow key={c.campaign_id} value={c} />)}</tbody>
         </DataTable>
       )}</Async>
@@ -50,6 +65,8 @@ export function CampaignsPage() {
 /** Cada fila carga su avance por separado: la lista aparece de inmediato. */
 function CampaignRow({ value: c }: { value: Campaign }) {
   const id = c.campaign_id
+  const reviewing = useProfile().role === 'adjudicator'
+  const path = reviewing ? `/estudios/${id}` : `/estudios/${id}?ver=casos`
   const { data, error } = useAsync(useCallback(async () => {
     const [cases, assignments] = await Promise.all([listCases(id), listCampaignAssignments(id)])
     const active = new Set(cases.filter((x) => x.status === 'active').map((x) => x.case_id))
@@ -61,13 +78,13 @@ function CampaignRow({ value: c }: { value: Campaign }) {
   const wait = error ? 'No disponible' : '…'
   return (
     <tr>
-      <td><Link to={`/campanas/${id}`}>{id}</Link></td>
-      <td><b>{c.name}</b><br /><small>{c.project} · intentos: {c.selection_mode === 'supervisor' ? 'elige un supervisor' : 'elige el primer evaluador'}</small></td>
-      <td><Badge tone={c.status === 'active' ? 'progress' : 'pending'}>{c.status === 'active' ? 'Activa' : 'Cerrada'}</Badge></td>
+      <td><Link to={path}>{id}</Link></td>
+      <td><b>{c.name}</b><br /><small>{c.project} · intentos: {c.selection_mode === 'supervisor' ? 'elige un administrador' : 'elige el primer evaluador'}</small></td>
+      <td><Badge tone={c.status === 'active' ? 'progress' : 'pending'}>{c.status === 'active' ? 'Activo' : 'Cerrado'}</Badge></td>
       <td className="num">{data?.participants ?? wait}</td><td className="num">{data?.raters ?? wait}</td>
       <td>{!data ? wait : data.total === 0 ? <span className="muted">Sin asignaciones</span> : <span className="meter"><span>{data.submitted} de {data.total} · faltan {data.total - data.submitted}</span><progress max={data.total} value={data.submitted} aria-label={`Avance de ${id}`} /></span>}</td>
-      <td>{data?.last ? formatDate(data.last) : <span className="muted">Creada {formatDate(c.created_at)}</span>}</td>
-      <td className="right"><Link className="button primary" to={`/campanas/${id}`} aria-label="Abrir la campaña de esta fila">Abrir</Link></td>
+      <td>{data?.last ? formatDate(data.last) : <span className="muted">Creado {formatDate(c.created_at)}</span>}</td>
+      <td className="right"><Link className="button primary" to={path} aria-label="Abrir el estudio de esta fila">Abrir</Link></td>
     </tr>
   )
 }
@@ -77,19 +94,19 @@ function NewCampaign({ onClose, onDone }: { onClose: () => void; onDone: () => v
   const action = useAction()
   const [form, setForm] = useState({ campaign_id: '', project: 'DIANA', name: '', selection_mode: 'supervisor' as SelectionMode })
   return (
-    <Dialog title="Crear campaña" onClose={onClose}>
+    <Dialog title="Crear estudio" onClose={onClose}>
       <form onSubmit={(e) => { e.preventDefault(); void action.run(() => createCampaign(profile, form)).then((ok) => { if (ok) onDone() }) }}>
         <label className="field">Código<input required maxLength={40} placeholder="CAMP01" value={form.campaign_id} onChange={(e) => setForm({ ...form, campaign_id: e.target.value.trim() })} /></label>
         <label className="field">Nombre<input required maxLength={120} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
         <label className="field">Proyecto<input required maxLength={80} value={form.project} onChange={(e) => setForm({ ...form, project: e.target.value })} /></label>
         <fieldset>
           <legend>Si hay repeticiones adicionales, ¿quién elige los dos intentos?</legend>
-          <label className="check"><input type="radio" name="mode" checked={form.selection_mode === 'supervisor'} onChange={() => setForm({ ...form, selection_mode: 'supervisor' })} /> Un supervisor, antes de evaluar (recomendado)</label>
+          <label className="check"><input type="radio" name="mode" checked={form.selection_mode === 'supervisor'} onChange={() => setForm({ ...form, selection_mode: 'supervisor' })} /> Un administrador, antes de evaluar (recomendado)</label>
           <label className="check"><input type="radio" name="mode" checked={form.selection_mode === 'rater'} onChange={() => setForm({ ...form, selection_mode: 'rater' })} /> El primer evaluador asignado, antes de puntuar</label>
           <p className="hint">En ambos casos la pareja queda fija y es la misma para todos los evaluadores.</p>
         </fieldset>
         {action.error && <p role="alert">{action.error}</p>}
-        <div className="actions"><button type="button" onClick={onClose}>Cancelar</button><button className="primary" disabled={action.busy}>Crear campaña</button></div>
+        <div className="actions"><button type="button" onClick={onClose}>Cancelar</button><button className="primary" disabled={action.busy}>Crear estudio</button></div>
       </form>
     </Dialog>
   )

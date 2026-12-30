@@ -120,3 +120,15 @@ dialog > :not(header) { margin: 16px 22px; } dialog .table-card { box-shadow: no
 .laterality details { font-size: var(--diana-text-xs); } .laterality details[open] { flex-basis: 100%; } .laterality details p { margin: 2px 0 0; color: var(--diana-muted); }
 .subset { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 2px 16px; max-height: 300px; overflow: auto; margin-top: 12px; border-top: 1px solid var(--diana-border); padding-top: 10px; } .subset small { color: var(--diana-muted); }
 .todo-list { color: var(--diana-warning); margin-bottom: 8px; }
+
+.rater-progress {
+  display: grid;
+  grid-template-columns: minmax(5rem, 18%) 1fr auto;
+  gap: 16px;
+  align-items: center;
+  border-top: 1px solid var(--diana-border);
+  padding: 14px 0;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.rater-progress progress { width: 100%; accent-color: var(--diana-primary); }

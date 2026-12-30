@@ -12,11 +12,11 @@ const log = (label: string, value: unknown) => console.log(`  [real] ${label}: $
 
 test('registro de los 58 casos', async ({ page }) => {
   const net = watch(page)
-  await login(page, 'sup1')
-  await page.getByRole('button', { name: 'Crear campaña' }).click()
+  await login(page, 'admin1')
+  await page.getByRole('button', { name: 'Crear estudio' }).click()
   await page.getByLabel('Código').fill('REAL')
   await page.getByLabel('Nombre').fill('Prueba local')
-  await page.getByRole('dialog').getByRole('button', { name: 'Crear campaña' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Crear estudio' }).click()
   await page.getByRole('link', { name: 'REAL' }).click()
   const start = Date.now()
   await openFolder(page, DIR)
@@ -38,11 +38,11 @@ test('registro de los 58 casos', async ({ page }) => {
 })
 
 test('piloto: ocho participantes desde la carpeta completa, para dos evaluadores', async ({ page }) => {
-  await login(page, 'sup1')
-  await page.getByRole('button', { name: 'Crear campaña' }).click()
+  await login(page, 'admin1')
+  await page.getByRole('button', { name: 'Crear estudio' }).click()
   await page.getByLabel('Código').fill('OCHO')
   await page.getByLabel('Nombre').fill('Ocho')
-  await page.getByRole('dialog').getByRole('button', { name: 'Crear campaña' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Crear estudio' }).click()
   await page.getByRole('link', { name: 'OCHO' }).click()
   await openFolder(page, DIR)
   const picker = page.getByRole('region', { name: 'Registrar participantes' })
@@ -70,7 +70,7 @@ test('piloto: ocho participantes desde la carpeta completa, para dos evaluadores
 
 test('las 30 selecciones pendientes se pueden recorrer y ver, sin decidir nada', async ({ page }) => {
   test.setTimeout(240_000)
-  await login(page, 'sup1')
+  await login(page, 'admin1')
   await page.getByRole('link', { name: 'REAL' }).click()
   await openFolder(page, DIR)
   await page.getByRole('button', { name: 'Preparación' }).click()

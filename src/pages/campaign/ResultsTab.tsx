@@ -16,11 +16,11 @@ import type { CampaignData } from '../CampaignPage.tsx'
 
 const pct = (x: number | null) => (x === null ? '—' : `${(x * 100).toFixed(1).replace('.', ',')} %`)
 const dec = (x: number | null) => (x === null ? '—' : x.toFixed(2).replace('.', ','))
-const SCOPES: Record<Scope, string> = { current: 'Vigentes', adjudicated: 'Adjudicados', historical: 'Históricos' }
+const SCOPES: Record<Scope, string> = { current: 'Vigentes', adjudicated: 'Revisados', historical: 'Históricos' }
 const SCOPE_HINT: Record<Scope, string> = {
   current: 'Puntuaciones originales de cada evaluador, en su última revisión y en la versión activa del caso.',
-  adjudicated: 'Decisión final de las adjudicaciones cuyas fuentes son exactamente las evaluaciones vigentes.',
-  historical: 'Revisiones anteriores, asignaciones retiradas, versiones sustituidas y adjudicaciones que dejaron de ser vigentes. No los mezcle con los vigentes.',
+  adjudicated: 'Decisión final de las revisiones cuyas fuentes son exactamente las evaluaciones vigentes.',
+  historical: 'Revisiones anteriores, asignaciones retiradas, versiones sustituidas y revisiones que dejaron de ser vigentes. No los mezcle con los vigentes.',
 }
 const SUFFIX: Record<Scope, string> = { current: 'vigentes', adjudicated: 'adjudicados', historical: 'historicos' }
 const RESULT_FILES = { criterios: criterionRows, habilidades: skillRows, participantes: participantRows } as const
@@ -36,7 +36,7 @@ export function ResultsTab({ data: { campaign } }: { data: CampaignData }) {
   /** Toda exportación parte de una lectura nueva y coherente, nunca de lo que había en pantalla. */
   const fresh = async () => {
     const next = await loadSnapshot(id)
-    setNotice(snapshot && validityKey(snapshot) !== validityKey(next) ? 'La campaña cambió desde la última lectura. Se usaron los datos actualizados.' : '')
+    setNotice(snapshot && validityKey(snapshot) !== validityKey(next) ? 'El estudio cambió desde la última lectura. Se usaron los datos actualizados.' : '')
     setSnapshot(next)
     return next
   }
@@ -96,8 +96,8 @@ export function ResultsTab({ data: { campaign } }: { data: CampaignData }) {
       <h2>{SCOPES[scope]}</h2>
       {rows.length === 0 ? <p className="muted">No hay registros en este conjunto.</p> : (
         <DataTable>
-          <thead><tr><th>Participante</th><th>{scope === 'adjudicated' ? 'Adjudicador' : 'Evaluador'}</th><th className="num">Locomoción (46)</th><th className="num">Pelota (54)</th><th className="num">Total (100)</th><th className="num">No observables</th>{scope === 'historical' && <th>Por qué no es vigente</th>}</tr></thead>
-          <tbody>{participantRows(rows, { exported_at: '' }).map((r) => <tr key={r.record_id}><td>{r.video_id}{Number(r.case_version) > 1 && <small> · versión {r.case_version}</small>}</td><td>{r.record_type === 'adjudication' && scope === 'historical' ? `Adjudicada por ${r.evaluator_id}` : r.evaluator_id}{Number(r.evaluation_revision) > 1 && <small> · revisión {r.evaluation_revision}</small>}</td>{(['locomotor_score', 'ball_skills_score', 'total_score'] as const).map((k) => <td key={k} className="num">{r[k] === 'NA' ? 'No computable' : r[k]}</td>)}<td className="num">{r.decisions_not_observable}</td>{scope === 'historical' && <td>{REASON_NOT_CURRENT[r.not_current_reason as NotCurrentReason]}</td>}</tr>)}</tbody>
+          <thead><tr><th>Participante</th><th>{scope === 'adjudicated' ? 'Revisor' : 'Evaluador'}</th><th className="num">Locomoción (46)</th><th className="num">Pelota (54)</th><th className="num">Total (100)</th><th className="num">No observables</th>{scope === 'historical' && <th>Por qué no es vigente</th>}</tr></thead>
+          <tbody>{participantRows(rows, { exported_at: '' }).map((r) => <tr key={r.record_id}><td>{r.video_id}{Number(r.case_version) > 1 && <small> · versión {r.case_version}</small>}</td><td>{r.record_type === 'adjudication' && scope === 'historical' ? `Revisada por ${r.evaluator_id}` : r.evaluator_id}{Number(r.evaluation_revision) > 1 && <small> · revisión {r.evaluation_revision}</small>}</td>{(['locomotor_score', 'ball_skills_score', 'total_score'] as const).map((k) => <td key={k} className="num">{r[k] === 'NA' ? 'No computable' : r[k]}</td>)}<td className="num">{r.decisions_not_observable}</td>{scope === 'historical' && <td>{REASON_NOT_CURRENT[r.not_current_reason as NotCurrentReason]}</td>}</tr>)}</tbody>
         </DataTable>
       )}
       {scope === 'current' && pairs.length > 0 && (

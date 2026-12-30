@@ -13,7 +13,7 @@ export const listCampaignAssignments = async (campaignId: string) => (await list
 const setRoster = (batch: WriteBatch, caseId: string, uid: string, revision: number | null) =>
   batch.update(ref('rosters', caseId), new FieldPath('raters', uid), revision ?? deleteField(), 'changed', uid, 'updated_at', serverTimestamp())
 
-/** Asigna un evaluador a varios casos. En campañas `rater`, el primero recibe la elección de intentos. */
+/** Asigna un evaluador a varios casos. En estudios `rater`, el primero recibe la elección de intentos. */
 export async function assignRater(actor: UserProfile, campaign: Campaign, cases: readonly Case[], rater: UserProfile): Promise<void> {
   for (const c of cases) {
     const batch = writeBatch(db)

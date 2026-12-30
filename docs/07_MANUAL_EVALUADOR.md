@@ -10,7 +10,7 @@ Recibirá un correo para elegir su contraseña. Después entre en la dirección 
 
 1. **Abra la carpeta** en «Mis evaluaciones». El navegador le pedirá permiso para verla. Si usa «Otra forma de abrir», puede decir «subir»: los archivos no se suben.
 2. **Elija un participante** o pulse «Empezar» o «Continuar».
-3. La aplicación **verifica el video** unos segundos. Si dice que los archivos no corresponden, no siga: avise a su supervisor.
+3. La aplicación **verifica el video** unos segundos. Si dice que los archivos no corresponden, no siga: avise a su administrador.
 4. Si le pide **elegir los intentos**, vea todas las repeticiones, marque las dos del protocolo e indique qué son las demás. No elija por la calidad de la ejecución. Después de confirmar no podrá cambiarlo.
 
 ## Evaluar
@@ -57,7 +57,7 @@ No actúan mientras escribe una nota.
 | Guardando… / Pendiente de sincronización | Espere un momento antes de cerrar |
 | Sin conexión | Puede seguir. Se conserva en este equipo y se envía al volver la red |
 | **Recuperación local no disponible** | Este navegador no puede guardar una copia. No cierre la pestaña hasta ver «Guardado». Si no vuelve la red, pulse «Descargar respaldo» |
-| Error al guardar | Pulse «Reintentar». Si continúa, avise a su supervisor |
+| Error al guardar | Pulse «Reintentar». Si continúa, avise a su administrador |
 | Conflicto de versión | Otra sesión cambió lo mismo. Elija qué valor conservar |
 
 Puede cerrar y continuar otro día. Si hubo un corte de red, vuelva a entrar **en el mismo equipo y navegador** para que se envíe lo pendiente.
@@ -66,7 +66,7 @@ Un respaldo se restaura desde «Atajos», en la misma evaluación y con la misma
 
 ## Enviar
 
-«Revisar y enviar» muestra lo que falta y las casillas no observables, con acceso directo a cada una. Los puntajes aparecen después de enviar. Una evaluación enviada solo puede cambiarse si un supervisor la reabre.
+«Revisar y enviar» muestra lo que falta y las casillas no observables, con acceso directo a cada una. Los puntajes aparecen después de enviar. Una evaluación enviada solo puede cambiarse si un administrador la reabre.
 
 ## Cuidado de los datos
 

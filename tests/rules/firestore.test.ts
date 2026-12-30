@@ -115,7 +115,7 @@ const finish = (seq = 2) => audited('judge', 'adjudication_final', patch(jp, { s
 it('creates and updates profiles only through audited admin writes', async () => {
   const create: Write = ['users/new', profile('new', 'rater')]
   const add = (data = {}) => audited('admin', 'user_created', [create[0], { ...create[1], ...data }])
-  await deny(commit('lead', ...audited('lead', 'user_created', [create[0], { ...create[1], created_by: 'lead' }])))
+  await deny(commit('judge', ...audited('judge', 'user_created', [create[0], { ...create[1], created_by: 'judge' }])))
   await deny(commit('admin', create))
   for (const bad of [{ uid: 'bob' }, { code: 'a' }, { code: 'bad!' }, { code: 'x'.repeat(21) },
   { role: ['admin', 'rater'] }, { role: 'owner' }, { status: 'unknown' }, { extra: true }, { created_at: old }]) {
@@ -124,10 +124,10 @@ it('creates and updates profiles only through audited admin writes', async () =>
   await allow(commit('admin', ...add()))
   const edit = (data: DocumentData) => audited('admin', 'user_updated', patch(create[0], data))
   await deny(commit('admin', patch(create[0], { role: 'supervisor' })))
-  for (const bad of [{ email: 'other' }, { role: 'bad' }, { code: deleteField() }, { status: 'gone' }, { updated_at: old }]) {
+  for (const bad of [{ email: 'other' }, { role: 'bad' }, { role: 'supervisor' }, { code: deleteField() }, { status: 'gone' }, { updated_at: old }]) {
     await deny(commit('admin', ...edit(bad)))
   }
-  await allow(commit('admin', ...edit({ role: 'supervisor', status: 'disabled', code: 'B_2', display_name: 'New' })))
+  await allow(commit('admin', ...edit({ role: 'adjudicator', status: 'disabled', code: 'B_2', display_name: 'New' })))
   await allow(commit('admin', ...audited('admin', 'user_updated', patch('users/admin', { display_name: 'A' }))))
   for (const change of [{ role: 'rater' }, { status: 'disabled' }]) {
     await deny(commit('admin', ...audited('admin', 'user_updated', patch('users/admin', change))))
@@ -138,6 +138,10 @@ it('creates and updates profiles only through audited admin writes', async () =>
 it('blocks anonymous, unregistered and disabled accounts, except self profile reads', async () => {
   await submitted('alice', 'bob')
   await seed([jp, adjudication], ['audit_events/one', event('admin', 'user_created', 'users/alice')])
+  await seed(['users/legacy', { ...profile('legacy', 'rater'), role: 'supervisor' }])
+  await deny(read('legacy', project))
+  await deny(commit('legacy', patch(project, { name: 'legacy' })))
+  await allow(commit('admin', ...audited('admin', 'user_updated', patch('users/legacy', { role: 'rater' }))))
   await allow(read('off', 'users/off'))
   await allow(read('alice', 'users/alice'))
   await allow(read('lead', 'users/alice'))

@@ -107,7 +107,7 @@ describe('exportación por conjuntos', () => {
     expect(m.counts).toMatchObject({ participants: 1, evaluators: 2, expected_evaluations: 2, current_evaluations: 2, current_adjudications: 1, historical_records: 2, incomplete_participants: 0, participants_with_discrepancies: 1, incidents: 1 })
     expect(m.consistency_notes.join(' ')).toMatch(/dejaron de ser vigentes.*: 1/)
     const open = manifest(snapshot([makeAssignment('A'), makeAssignment('C')], s.evaluations), X, 'SYN', '9', [])
-    expect(open.consistency_notes.join(' ')).toMatch(/discrepancias sin adjudicación vigente: SYN_0001/)
+    expect(open.consistency_notes.join(' ')).toMatch(/discrepancias sin revisión vigente: SYN_0001/)
     expect(assignmentRows(s, X).map((r) => [r.evaluator_id, r.assignment_status, r.incident])).toEqual([['A', 'submitted', ''], ['B', 'withdrawn', ''], ['C', 'submitted', 'corte']])
   })
   test('ZIP: CRC conocido y contenido reproducible', () => {

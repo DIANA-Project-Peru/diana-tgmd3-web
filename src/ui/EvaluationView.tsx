@@ -211,7 +211,7 @@ export function EvaluationView({ profile, assignment, value: c, evaluation, file
         <button type="button" className={decided === total || submitted ? 'primary' : ''} onClick={() => setDialog('summary')}>{submitted ? 'Ver resumen' : 'Revisar y enviar'}</button>
       </div>
       {owner === false && <p className="banner bad" role="alert">Esta evaluación está abierta en otra pestaña. Aquí es de solo lectura; al cerrar la otra podrá continuar.</p>}
-      {timing && <p className="banner bad" role="alert">{timing} No se puede evaluar con estos tiempos: informe la incidencia a su supervisor.</p>}
+      {timing && <p className="banner bad" role="alert">{timing} No se puede evaluar con estos tiempos: informe la incidencia a su administrador.</p>}
       {error && status !== 'saved' && !submitted && <p className="banner" role="alert">{error} {recoverable ? 'Sus cambios se conservan en este equipo hasta que se guarden.' : 'Sus cambios están solo en esta pestaña.'}</p>}
       {!recoverable && !submitted && (
         <p className="banner bad" role="alert" data-testid="unprotected">Recuperación local no disponible: este navegador no puede conservar una copia si se cierra. {pendingCount > 0 ? `Hay ${pendingCount} cambios solo en memoria; no cierre esta pestaña hasta ver «Guardado».` : 'Puede seguir mientras haya conexión.'}
@@ -345,7 +345,7 @@ export function EvaluationView({ profile, assignment, value: c, evaluation, file
         </Dialog>
       )}
       {dialog === 'incident' && (
-        <ReasonDialog title="Informar una incidencia" description="Describa el problema del video o de los tiempos. Lo verá su supervisor; no cambia sus decisiones." confirm="Enviar incidencia" maxLength={1000} busy={action.busy} error={action.error} onClose={() => { action.clear(); setDialog(null) }} onConfirm={(text) => void action.run(() => reportIncident(assignment.assignment_id, text)).then((ok) => ok && setDialog(null))} />
+        <ReasonDialog title="Informar una incidencia" description="Describa el problema del video o de los tiempos. Lo verá su administrador; no cambia sus decisiones." confirm="Enviar incidencia" maxLength={1000} busy={action.busy} error={action.error} onClose={() => { action.clear(); setDialog(null) }} onConfirm={(text) => void action.run(() => reportIncident(assignment.assignment_id, text)).then((ok) => ok && setDialog(null))} />
       )}
       {dialog === 'summary' && (
         <Dialog wide title={`Resumen de ${c.video_id}`} onClose={() => { action.clear(); setDialog(null) }}>
@@ -370,7 +370,7 @@ export function EvaluationView({ profile, assignment, value: c, evaluation, file
               {uncommented.length > 0 && <p role="alert">Falta explicar {uncommented.length} {uncommented.length === 1 ? 'casilla marcada' : 'casillas marcadas'} como «Otro motivo».</p>}
               {action.error && <p role="alert">{action.error}</p>}
               <div className="actions">
-                <span className="hint">Una vez enviada no podrá modificarla, salvo que un supervisor la reabra.</span>
+                <span className="hint">Una vez enviada no podrá modificarla, salvo que un administrador la reabra.</span>
                 <button type="button" className="primary" disabled={!editable || decided < total || uncommented.length > 0 || action.busy} onClick={() => void submit()}>{action.busy ? 'Enviando…' : 'Enviar evaluación'}</button>
               </div>
             </>

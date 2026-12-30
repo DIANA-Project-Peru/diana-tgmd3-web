@@ -100,7 +100,7 @@ export const dianaCsvAdapter: SegmentationAdapter = {
     for (const id of SKILL_IDS) {
       const own = segments.filter((s) => s.skill === id)
       const name = skillById(id).name_es
-      if (own.length === 0) warning('skill_absent', `${name}: sin segmentos. Un supervisor debe indicar si no se administró o si falta segmentar.`)
+      if (own.length === 0) warning('skill_absent', `${name}: sin segmentos. Un administrador debe indicar si no se administró o si falta segmentar.`)
       else {
         if (own.length < 2) warning('attempts_missing', `${name}: solo hay un segmento.`)
         if (own.length > 2) warning('attempts_extra', `${name}: ${own.length} repeticiones; hay que elegir dos.`)

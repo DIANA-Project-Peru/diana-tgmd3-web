@@ -32,16 +32,16 @@ function Editor({ value, assignments, next, left, total }: { value: Case; assign
   const navigate = useNavigate()
   const verification = useVerification(value)!
   const action = useAction()
-  const back = `/campanas/${value.campaign_id}?ver=preparacion`
+  const back = `/estudios/${value.campaign_id}?ver=preparacion`
   const verified = verification.state === 'verified' ? verification.item : null
   return (
     <main className={verified && !value.started ? 'evaluation' : 'page'}>
       <div className="work-top"><Link className="button" to={back}>← {value.campaign_id}</Link><strong>{value.video_id}</strong><span>Intentos de referencia para todos los evaluadores</span><span className="spacer" />
         <span data-testid="queue"><progress max={Math.max(1, total)} value={total - left} aria-label="Participantes resueltos" /> {total - left} de {total} participantes resueltos</span>
-        {next && <Link className="button" to={`/campanas/${value.campaign_id}/intentos/${next}`}>{value.selection_state === 'pending' ? 'Dejar para después' : 'Siguiente pendiente'}</Link>}</div>
+        {next && <Link className="button" to={`/estudios/${value.campaign_id}/intentos/${next}`}>{value.selection_state === 'pending' ? 'Dejar para después' : 'Siguiente pendiente'}</Link>}</div>
       {value.started ? <div className="notice"><strong>La selección está congelada</strong><p>Ya hay una evaluación iniciada. Para cambiar los intentos, cree una versión nueva del caso.</p></div>
         : !verified ? <VerificationNotice value={verification} />
-        : <SelectionEditor value={value} file={verified.video} busy={action.busy} error={action.error} onConfirm={(selection) => void action.run(() => confirmSelection(profile, value, selection, assignments)).then((ok) => { if (ok) navigate(next ? `/campanas/${value.campaign_id}/intentos/${next}` : back) })} confirmLabel={next ? 'Confirmar y seguir' : 'Confirmar intentos'} />}
+        : <SelectionEditor value={value} file={verified.video} busy={action.busy} error={action.error} onConfirm={(selection) => void action.run(() => confirmSelection(profile, value, selection, assignments)).then((ok) => { if (ok) navigate(next ? `/estudios/${value.campaign_id}/intentos/${next}` : back) })} confirmLabel={next ? 'Confirmar y seguir' : 'Confirmar intentos'} />}
     </main>
   )
 }

@@ -14,10 +14,10 @@ service cloud.firestore {
     function before() { return resource.data; }
     function after() { return request.resource.data; }
     function active() {
-      return request.auth != null && get(userPath(uid())).data.status == 'active';
+      return request.auth != null && get(userPath(uid())).data.status == 'active' && role() in ['admin', 'rater', 'adjudicator'];
     }
     function role() { return get(userPath(uid())).data.role; }
-    function management() { return role() in ['admin', 'supervisor']; }
+    function management() { return role() == 'admin'; }
     function oversight() { return management() || role() == 'adjudicator'; }
     function exact(fields) {
       let keys = after().keys();
@@ -48,7 +48,7 @@ service cloud.firestore {
 
     match /users/{id} {
       function profile(d) {
-        return d.role in ['admin','supervisor','rater','adjudicator']
+        return d.role in ['admin','rater','adjudicator']
           && d.status in ['active','disabled'] && d.display_name is string
           && d.code.matches('^[A-Za-z0-9_-]{2,20}$');
       }

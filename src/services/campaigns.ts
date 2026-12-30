@@ -8,7 +8,7 @@ export const listCampaigns = async () => (await list<Campaign>('campaigns')).sor
 
 export async function createCampaign(actor: UserProfile, input: { campaign_id: string; project: string; name: string; selection_mode: SelectionMode }) {
   if (!ID_PATTERN.test(input.campaign_id) || input.campaign_id.includes('__')) throw new Error('El código solo admite letras, números, guion y guion bajo simple (máximo 40).')
-  if (await getCampaign(input.campaign_id)) throw new Error('Ya existe una campaña con ese código.')
+  if (await getCampaign(input.campaign_id)) throw new Error('Ya existe un estudio con ese código.')
   await setDoc(ref('campaigns', input.campaign_id), {
     ...input, catalog_version: CATALOG_VERSION, status: 'active', created_by: actor.uid, created_at: serverTimestamp(), updated_at: serverTimestamp(),
   })

@@ -6,7 +6,7 @@ import { SearchField } from './SearchField.tsx'
 type Kind = 'all' | 'direct' | 'extra'
 const KINDS: Record<Kind, string> = { all: 'Todos', direct: 'Directos', extra: 'Con intentos por elegir' }
 
-/** Elige qué participantes de la carpeta entran en la campaña. */
+/** Elige qué participantes de la carpeta entran en el estudio. */
 export function SubsetPicker({ items, busy, onRegister }: { items: LocalItem[]; busy: string; onRegister: (items: LocalItem[]) => void }) {
   const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set())
   const [kind, setKind] = useState<Kind>('all')
@@ -19,7 +19,7 @@ export function SubsetPicker({ items, busy, onRegister }: { items: LocalItem[]; 
   return (
     <section className="panel" aria-label="Registrar participantes">
       <div className="panel-head"><div><h3>{items.length} {items.length === 1 ? 'participante nuevo' : 'participantes nuevos'} en la carpeta</h3>
-      <p>Elija cuáles entran en esta campaña; no hace falta separar los archivos. Se guardan el código, las huellas y los tiempos: ni el video ni el CSV se envían.</p></div></div>
+      <p>Elija cuáles entran en este estudio; no hace falta separar los archivos. Se guardan el código, las huellas y los tiempos: ni el video ni el CSV se envían.</p></div></div>
       <div className="toolbar">
         <div className="chips" role="group" aria-label="Tipo de segmentación">{(Object.keys(KINDS) as Kind[]).map((k) => <button key={k} type="button" aria-pressed={k === kind} onClick={() => setKind(k)}>{KINDS[k]} ({k === 'all' ? rows.length : rows.filter((r) => (k === 'extra') === r.choices > 0).length})</button>)}</div>
         <SearchField label="Buscar en la carpeta" placeholder="Buscar código" value={search} onChange={setSearch} />

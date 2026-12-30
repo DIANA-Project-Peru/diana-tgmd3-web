@@ -9,7 +9,7 @@ import type { DecisionMap } from '../../src/domain/tgmd3/types.ts'
 export const now = serverTimestamp()
 const times = { created_at: now, updated_at: now }
 export const roles: Record<string, Role> = {
-  admin: 'admin', lead: 'supervisor', alice: 'rater', bob: 'rater', carol: 'rater',
+  admin: 'admin', lead: 'admin', alice: 'rater', bob: 'rater', carol: 'rater',
   judge: 'adjudicator', second: 'adjudicator', off: 'admin',
 }
 export function profile(uid: string, role = roles[uid]): UserProfile {

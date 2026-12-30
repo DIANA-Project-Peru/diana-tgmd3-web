@@ -1,5 +1,5 @@
 // Qué registros son vigentes. Una sola definición para la interfaz, la
-// adjudicación y las exportaciones.
+// revisión y las exportaciones.
 import { canonicalSources, evaluationIdFor, sameSources, type Adjudication, type Assignment, type Case, type Evaluation } from '../model.ts'
 
 export type NotCurrentReason = 'case_superseded' | 'assignment_withdrawn' | 'revision_replaced' | 'sources_changed' | 'draft' | 'case_missing'

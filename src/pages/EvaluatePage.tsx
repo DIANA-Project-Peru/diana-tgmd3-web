@@ -65,9 +65,9 @@ function Prepared({ assignment, value, reload }: { assignment: Assignment; value
       {value.status === 'superseded' ? (
         <div className="notice bad" role="alert"><strong>Este caso fue sustituido por una versión nueva</strong><p>Sus respuestas anteriores se conservan, pero no se mezclan con la versión nueva. Vuelva a «Mis evaluaciones» y abra la asignación vigente.</p></div>
       ) : assignment.status === 'withdrawn' ? (
-        <div className="notice"><strong>Un supervisor retiró esta asignación</strong></div>
+        <div className="notice"><strong>Un administrador retiró esta asignación</strong></div>
       ) : value.selection_state === 'pending' && !chooses ? (
-        <div className="notice"><strong>Faltan los intentos de referencia</strong><p>Hay habilidades con más o menos de dos repeticiones. Un supervisor debe confirmar cuáles se puntúan, para que todos los evaluadores observen los mismos intentos.</p><button type="button" onClick={() => void reload()}>Volver a comprobar</button></div>
+        <div className="notice"><strong>Faltan los intentos de referencia</strong><p>Hay habilidades con más o menos de dos repeticiones. Un administrador debe confirmar cuáles se puntúan, para que todos los evaluadores observen los mismos intentos.</p><button type="button" onClick={() => void reload()}>Volver a comprobar</button></div>
       ) : !verified ? (
         <>{recovered && <div className="notice"><strong>Hay decisiones sin sincronizar en este equipo</strong><p>Se enviarán al abrir la evaluación.</p></div>}<VerificationNotice value={verification!} /></>
       ) : chooses ? (

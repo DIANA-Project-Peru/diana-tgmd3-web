@@ -11,6 +11,10 @@ import { SearchField } from '../ui/SearchField.tsx'
 
 const CODE = '[A-Za-z0-9_\\-]{2,20}'
 
+function accessOf(user: UserProfile) {
+  return ROLES.includes(user.role) ? user.status : 'disabled'
+}
+
 export function UsersPage() {
   const me = useProfile()
   const state = useAsync(listUsers)
@@ -29,8 +33,8 @@ export function UsersPage() {
       <Async state={state}>{(users) => {
         const text = search.trim().toLowerCase()
         const matching = users.filter((u) => (!role || u.role === role) && `${u.code} ${u.display_name} ${u.email}`.toLowerCase().includes(text))
-        const count = (k: typeof access) => (k === 'all' ? matching : matching.filter((u) => u.status === k)).length
-        const rows = access === 'all' ? matching : matching.filter((u) => u.status === access)
+        const count = (k: typeof access) => (k === 'all' ? matching : matching.filter((u) => accessOf(u) === k)).length
+        const rows = access === 'all' ? matching : matching.filter((u) => accessOf(u) === access)
         return (
         <>
           <div className="filters">
@@ -44,17 +48,17 @@ export function UsersPage() {
               <tr key={u.uid}>
                 <td><b>{u.code}</b></td><td>{u.display_name}{u.uid === me.uid && <small> · usted</small>}</td><td>{u.email}</td>
                 <td>{u.uid === me.uid ? ROLE_LABEL[u.role] : (
-                  <select aria-label={`Rol de ${u.code}`} value={u.role} disabled={action.busy} onChange={(e) => { const role = e.target.value as Role; if (window.confirm(`¿Cambiar el rol de ${u.code} a ${ROLE_LABEL[role]}?`)) change(u, { role }) }}>{ROLES.map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}</select>
+                  <select aria-label={`Rol de ${u.code}`} value={u.role} disabled={action.busy} onChange={(e) => { const role = e.target.value as Role; if (window.confirm(`¿Cambiar el rol de ${u.code} a ${ROLE_LABEL[role]}?`)) change(u, { role }) }}>{!ROLES.includes(u.role) && <option disabled value={u.role}>Reasignar rol</option>}{ROLES.map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}</select>
                 )}</td>
-                <td><Badge tone={u.status === 'active' ? 'ok' : 'pending'}>{u.status === 'active' ? 'Habilitado' : 'Deshabilitado'}</Badge></td>
+                <td><Badge tone={accessOf(u) === 'active' ? 'ok' : 'pending'}>{!ROLES.includes(u.role) ? 'Sin rol válido' : u.status === 'active' ? 'Habilitado' : 'Deshabilitado'}</Badge></td>
                 <td className="right">
-                  <button type="button" disabled={action.busy} onClick={() => void action.run(() => resendInvite(u.email)).then((ok) => { if (ok) setMessage(`Se envió a ${u.email} un correo para elegir contraseña.`) })}>Enviar correo de acceso</button>
-                  {u.uid !== me.uid && <button type="button" disabled={action.busy} onClick={() => { if (window.confirm(u.status === 'active' ? `¿Deshabilitar a ${u.code}? Dejará de poder leer y guardar de inmediato. Sus evaluaciones se conservan.` : `¿Habilitar a ${u.code}?`)) change(u, { status: u.status === 'active' ? 'disabled' : 'active' }) }}>{u.status === 'active' ? 'Deshabilitar' : 'Habilitar'}</button>}
+                  <button type="button" disabled={action.busy || !ROLES.includes(u.role)} onClick={() => void action.run(() => resendInvite(u.email)).then((ok) => { if (ok) setMessage(`Se envió a ${u.email} un correo para elegir contraseña.`) })}>Enviar correo de acceso</button>
+                  {u.uid !== me.uid && ROLES.includes(u.role) && <button type="button" disabled={action.busy} onClick={() => { if (window.confirm(u.status === 'active' ? `¿Deshabilitar a ${u.code}? Dejará de poder leer y guardar de inmediato. Sus evaluaciones se conservan.` : `¿Habilitar a ${u.code}?`)) change(u, { status: u.status === 'active' ? 'disabled' : 'active' }) }}>{u.status === 'active' ? 'Deshabilitar' : 'Habilitar'}</button>}
                 </td>
               </tr>
             ))}{rows.length === 0 && <tr><td colSpan={6} className="muted">Ningún usuario coincide con los filtros.</td></tr>}</tbody>
           </DataTable>
-          <p className="hint">El código identifica al usuario en las exportaciones. No dé el rol de supervisor o adjudicador a quien aún evalúa: esos roles leen evaluaciones enviadas.</p>
+          <p className="hint">El código identifica al usuario en las exportaciones. No dé el rol de administrador o revisor a quien aún evalúa: esos roles leen evaluaciones enviadas.</p>
           {adding && <Invite taken={users.map((u) => u.code.toLowerCase())} onClose={() => setAdding(false)} onDone={(text) => { setAdding(false); setMessage(text); void state.reload() }} />}
         </>
         )

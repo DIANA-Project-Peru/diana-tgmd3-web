@@ -16,7 +16,7 @@ import { FolderBar } from '../../ui/FolderBar.tsx'
 import { SubsetPicker } from '../../ui/SubsetPicker.tsx'
 import type { CampaignData } from '../CampaignPage.tsx'
 
-const SOURCE = { auto: 'Automática (dos elegibles)', supervisor: 'Confirmada por supervisor', rater: 'Confirmada por evaluador' }
+const SOURCE = { auto: 'Automática (dos elegibles)', supervisor: 'Confirmada por administrador', rater: 'Confirmada por evaluador' }
 
 export function CasesTab({ data, reload, notify }: { data: CampaignData; reload: () => Promise<void>; notify: (text: string) => void }) {
   const profile = useProfile()
@@ -92,7 +92,7 @@ export function CasesTab({ data, reload, notify }: { data: CampaignData; reload:
                   <td>{c.selection_state === 'pending' ? <Badge tone="wait">Por elegir en {pending} {pending === 1 ? 'habilidad' : 'habilidades'}</Badge> : SOURCE[c.selection_source!]}</td>
                   <td>{own.map((a) => a.rater_code).join(', ') || '—'}</td>
                   <td className="right">
-                    {!c.started && <Link className="button" to={`/campanas/${campaign.campaign_id}/intentos/${c.case_id}`}>{c.selection_state === 'pending' ? 'Elegir intentos' : 'Cambiar intentos'}</Link>}
+                    {!c.started && <Link className="button" to={`/estudios/${campaign.campaign_id}/intentos/${c.case_id}`}>{c.selection_state === 'pending' ? 'Elegir intentos' : 'Cambiar intentos'}</Link>}
                     {(c.started || changed(c)) && <button type="button" onClick={() => { action.clear(); setReplacing(c) }}>Crear versión nueva</button>}
                   </td>
                 </tr>

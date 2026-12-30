@@ -54,12 +54,12 @@ const tab = (page: Page, name: string) => page.getByRole('button', { name, exact
 const adjudicator = async (browser: Browser) => { const p = await session(browser, 'adj1'); await p.getByRole('link', { name: 'PILOTO' }).click(); return p }
 
 test('A y B. Subconjunto de la carpeta, lateralidad, cola de selección y asignación', async ({ browser }) => {
-  const page = await session(browser, 'sup1')
-  await page.getByRole('button', { name: 'Crear campaña' }).click()
+  const page = await session(browser, 'admin1')
+  await page.getByRole('button', { name: 'Crear estudio' }).click()
   await page.getByLabel('Código').fill('PILOTO')
   await page.getByLabel('Nombre').fill('Prueba piloto')
-  await expect(page.getByLabel(/Un supervisor, antes de evaluar/)).toBeChecked()
-  await page.getByRole('dialog').getByRole('button', { name: 'Crear campaña' }).click()
+  await expect(page.getByLabel(/Un administrador, antes de evaluar/)).toBeChecked()
+  await page.getByRole('dialog').getByRole('button', { name: 'Crear estudio' }).click()
   await page.getByRole('link', { name: 'PILOTO' }).click()
   await openFolder(page, FOLDER)
   const picker = page.getByRole('region', { name: 'Registrar participantes' })
@@ -125,11 +125,11 @@ test('A y B. Subconjunto de la carpeta, lateralidad, cola de selección y asigna
 })
 
 test('B. No se eligen intentos sobre tiempos que no caben en el video', async ({ browser }) => {
-  const page = await session(browser, 'sup1')
-  await page.getByRole('button', { name: 'Crear campaña' }).click()
+  const page = await session(browser, 'admin1')
+  await page.getByRole('button', { name: 'Crear estudio' }).click()
   await page.getByLabel('Código').fill('CORTO')
   await page.getByLabel('Nombre').fill('Tiempos incorrectos')
-  await page.getByRole('dialog').getByRole('button', { name: 'Crear campaña' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Crear estudio' }).click()
   await page.getByRole('link', { name: 'CORTO' }).click()
   await openFolder(page, join(SYNTHETIC, 'Corto'))
   await registerAll(page, 1)
@@ -181,11 +181,11 @@ test('C y D. Dos evaluaciones independientes sobre los mismos intentos, con late
   for (const p of [a, b]) { await evaluate(p, 'P_06'); await score(p); await submit(p) }
 })
 
-test('E. Sin material verificado no se puede adjudicar', async ({ browser }) => {
+test('E. Sin material verificado no se puede revisar', async ({ browser }) => {
   const page = await adjudicator(browser)
-  await expect(page.getByRole('link', { name: 'Adjudicar', exact: true })).toHaveCount(3)
+  await expect(page.getByRole('link', { name: 'Revisar', exact: true })).toHaveCount(3)
   await row(page, 'P_01').getByRole('link').click()
-  const [one, close, material] = [page.getByRole('button', { name: '1 · Cumple' }), page.getByRole('button', { name: 'Cerrar adjudicación' }), page.getByTestId('material')]
+  const [one, close, material] = [page.getByRole('button', { name: '1 · Cumple' }), page.getByRole('button', { name: 'Cerrar revisión' }), page.getByTestId('material')]
   const locked = async (message: string | RegExp) => {
     await expect(page.getByText(message).first()).toBeVisible()
     await expect(one).toBeDisabled()
@@ -212,7 +212,7 @@ test('E. Sin material verificado no se puede adjudicar', async ({ browser }) => 
     await expect(material).toHaveText('Material audiovisual verificado.')
     await expect(one).toBeEnabled()
     await expect(close).toBeDisabled()
-    await accessible(page, 'adjudicación')
+    await accessible(page, 'revisión')
     const slots = page.locator('.slot-list button')
     const total = await slots.count()
     expect(total).toBe(3)
@@ -226,12 +226,12 @@ test('E. Sin material verificado no se puede adjudicar', async ({ browser }) => 
     page.on('dialog', (d) => void d.accept())
     await close.click()
     await expect(page.getByText(/cambiaron durante la sesión|cambió o dejó de estar disponible/).first()).toBeVisible()
-    await expect(page.getByText('Adjudicación cerrada')).toHaveCount(0)
+    await expect(page.getByText('Revisión cerrada')).toHaveCount(0)
     await expect(one).toBeDisabled()
     put(); await pick()
     await expect(material).toHaveText('Material audiovisual verificado.')
     await close.click()
-    await expect(page.getByText('Adjudicación cerrada')).toBeVisible()
+    await expect(page.getByText('Revisión cerrada')).toBeVisible()
   } finally { rmSync(temp, { recursive: true, force: true }) }
 
   // Acuerdo total: se cierra sin abrir ningún video, pero no se puede cambiar un acuerdo.
@@ -240,13 +240,13 @@ test('E. Sin material verificado no se puede adjudicar', async ({ browser }) => 
   await expect(other.getByText('Los evaluadores coinciden en todo')).toBeVisible()
   await expect(other.getByRole('button', { name: '0 · No cumple' })).toBeDisabled()
   other.on('dialog', (d) => void d.accept())
-  await other.getByRole('button', { name: 'Cerrar adjudicación' }).click()
-  await expect(other.getByText('Adjudicación cerrada')).toBeVisible()
+  await other.getByRole('button', { name: 'Cerrar revisión' }).click()
+  await expect(other.getByText('Revisión cerrada')).toBeVisible()
 })
 
-test('F. Sustituir a B por C abre otra adjudicación y conserva la anterior', async ({ browser }) => {
-  const sup = await session(browser, 'sup1')
-  await sup.goto('/campanas/PILOTO?ver=asignaciones')
+test('F. Sustituir a B por C abre otra revisión y conserva la anterior', async ({ browser }) => {
+  const sup = await session(browser, 'admin1')
+  await sup.goto('/estudios/PILOTO?ver=asignaciones')
   await row(sup, 'P_01.*E02').getByRole('button', { name: 'Retirar' }).click()
   await sup.getByLabel('Motivo').fill('Sustitución')
   await sup.getByRole('button', { name: 'Retirar asignación' }).click()
@@ -257,38 +257,38 @@ test('F. Sustituir a B por C abre otra adjudicación y conserva la anterior', as
   await sup.getByRole('button', { name: 'Asignar 1' }).click()
   await expect(sup.getByText('E05 recibió 1')).toBeVisible()
 
-  // Con C pendiente no hay nada que adjudicar y la anterior ya no es vigente.
+  // Con C pendiente no hay nada que revisar y la anterior ya no es vigente.
   const adj = await adjudicator(browser)
-  await expect(adj.getByText('1 adjudicación histórica')).toBeVisible()
+  await expect(adj.getByText('1 revisión histórica')).toBeVisible()
   await expect(adj.getByText('Cambiaron las evaluaciones de origen')).toBeVisible()
-  await expect(adj.getByRole('link', { name: 'Adjudicar', exact: true })).toHaveCount(1) // P_05
+  await expect(adj.getByRole('link', { name: 'Revisar', exact: true })).toHaveCount(1) // P_05
 
   const c = await session(browser, 'rater3')
   await evaluate(c, 'P_01'); await score(c, [5]); await submit(c)
 
   await adj.reload()
-  await adj.locator('table').first().getByRole('row', { name: /P_01/ }).getByRole('link', { name: 'Adjudicar' }).click()
-  // Regresión: 0.1.0 abría aquí la adjudicación cerrada de A y B.
+  await adj.locator('table').first().getByRole('row', { name: /P_01/ }).getByRole('link', { name: 'Revisar' }).click()
+  // Regresión: 0.1.0 abría aquí la revisión cerrada de A y B.
   await expect(adj.getByText('4 discrepancias de 100 casillas')).toBeVisible()
-  await expect(adj.getByText('Adjudicación cerrada')).toHaveCount(0)
+  await expect(adj.getByText('Revisión cerrada')).toHaveCount(0)
   await expect(adj.getByText('Por decidir: 4')).toBeVisible()
 
-  await adj.goto('/campanas/PILOTO?ver=adjudicacion')
+  await adj.goto('/estudios/PILOTO?ver=adjudicacion')
   await adj.getByRole('link', { name: 'Consultar' }).click()
   await expect(adj.getByText('Registro histórico, solo consulta')).toBeVisible()
   await expect(adj.getByText('3 discrepancias de 100 casillas')).toBeVisible()
-  await expect(adj.getByRole('button', { name: 'Cerrar adjudicación' })).toHaveCount(0)
+  await expect(adj.getByRole('button', { name: 'Cerrar revisión' })).toHaveCount(0)
   await expect(adj.getByRole('button', { name: '1 · Cumple' })).toBeDisabled()
 })
 
-test('F. Una adjudicación abierta deja de poder guardarse si reabren una de sus fuentes', async ({ browser }) => {
+test('F. Una revisión abierta deja de poder guardarse si reabren una de sus fuentes', async ({ browser }) => {
   const adj = await adjudicator(browser)
   await row(adj, 'P_05').getByRole('link').click()
   await openFolder(adj, FOLDER)
   await adj.getByRole('button', { name: '1 · Cumple' }).click()
   await adj.getByLabel(/Justificación/).fill('Visible')
-  const sup = await session(browser, 'sup1')
-  await sup.goto('/campanas/PILOTO?ver=asignaciones')
+  const sup = await session(browser, 'admin1')
+  await sup.goto('/estudios/PILOTO?ver=asignaciones')
   await row(sup, 'P_05.*E01').getByRole('button', { name: 'Reabrir' }).click()
   await sup.getByLabel('Motivo').fill('Revisar')
   await sup.getByRole('button', { name: 'Reabrir evaluación' }).click()
@@ -297,22 +297,22 @@ test('F. Una adjudicación abierta deja de poder guardarse si reabren una de sus
   await expect(adj.getByText('ya no es vigente')).toBeVisible()
 })
 
-test('F. Resultados: vigentes, adjudicados e históricos sin mezclar, y siempre con datos frescos', async ({ browser }) => {
-  const page = await session(browser, 'sup1')
-  await page.goto('/campanas/PILOTO?ver=resultados')
+test('F. Resultados: vigentes, revisados e históricos sin mezclar, y siempre con datos frescos', async ({ browser }) => {
+  const page = await session(browser, 'admin1')
+  await page.goto('/estudios/PILOTO?ver=resultados')
   await page.getByRole('button', { name: 'Cargar resultados' }).click()
   // Vigentes: P_01 (A, C), P_05 (B), P_06 (A, B). A reabrió P_05.
   await expect(page.getByRole('button', { name: 'Vigentes (5)' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Adjudicados (1)' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Revisados (1)' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Históricos (3)' })).toBeVisible()
   await expect(page.getByTestId('consistency')).toContainText('sin todas sus evaluaciones enviadas: P_05')
-  await expect(page.getByTestId('consistency')).toContainText('discrepancias sin adjudicación vigente: P_01')
+  await expect(page.getByTestId('consistency')).toContainText('discrepancias sin revisión vigente: P_01')
   await accessible(page, 'resultados')
 
   // Otra sesión retira a B de P_06 sin que esta pantalla se entere.
   const other = await session(browser, 'admin1')
   const withdraw = async (who: string) => {
-    await other.goto('/campanas/PILOTO?ver=asignaciones')
+    await other.goto('/estudios/PILOTO?ver=asignaciones')
     await row(other, who).getByRole('button', { name: 'Retirar' }).click()
     await other.getByLabel('Motivo').fill('Prueba')
     await other.getByRole('button', { name: 'Retirar asignación' }).click()
@@ -324,9 +324,9 @@ test('F. Resultados: vigentes, adjudicados e históricos sin mezclar, y siempre 
   expect(rows.map((r) => `${r.video_id}/${r.evaluator_id}`)).toEqual(['P_01/E01', 'P_01/E05', 'P_05/E02', 'P_06/E01'])
   expect(rows.every((r) => r.is_current === '1' && r.application_version.startsWith('0.') && r.exported_at !== 'NA')).toBe(true)
   expect(rows.every((r) => Number(r.active_sec) > 0 && Number(r.active_sec) <= Number(r.elapsed_sec) + 2)).toBe(true)
-  await expect(page.getByText('La campaña cambió desde la última lectura')).toBeVisible()
-  // La adjudicación de P_06 perdió a una de sus fuentes.
-  await expect(page.getByRole('button', { name: 'Adjudicados (0)' })).toBeVisible()
+  await expect(page.getByText('El estudio cambió desde la última lectura')).toBeVisible()
+  // La revisión de P_06 perdió a una de sus fuentes.
+  await expect(page.getByRole('button', { name: 'Revisados (0)' })).toBeVisible()
 
   // Cambio en plena generación: se detecta y se repite la lectura.
   let changed = false
@@ -413,7 +413,7 @@ test('guardado: usuario deshabilitado y asignación retirada con cambios pendien
   await page.getByRole('button', { name: 'Reintentar' }).click()
   await saved(page)
 
-  await admin.goto('/campanas/PILOTO?ver=asignaciones')
+  await admin.goto('/estudios/PILOTO?ver=asignaciones')
   await row(admin, 'P_05.*E01').getByRole('button', { name: 'Retirar' }).click()
   await admin.getByLabel('Motivo').fill('Prueba')
   await admin.getByRole('button', { name: 'Retirar asignación' }).click()

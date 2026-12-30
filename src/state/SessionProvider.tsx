@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { browserLocalPersistence, browserSessionPersistence, onAuthStateChanged, sendPasswordResetEmail, setPersistence, signInWithEmailAndPassword, signOut, type User } from 'firebase/auth'
+import { ROLES } from '../domain/model.ts'
 import { auth } from '../firebase/app.ts'
 import { getProfile } from '../services/users.ts'
 import { SessionContext, type SessionApi, type SessionState } from './session.ts'
@@ -9,6 +10,7 @@ async function resolve(user: User): Promise<SessionState> {
   try {
     const profile = await getProfile(user.uid)
     if (!profile) return { ...base, reason: 'no_profile' }
+    if (!ROLES.includes(profile.role)) return { ...base, reason: 'retired' }
     return profile.status === 'active' ? { kind: 'active', profile } : { ...base, reason: 'disabled' }
   } catch {
     return { ...base, reason: 'unreachable' }

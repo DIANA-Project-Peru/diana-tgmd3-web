@@ -12,7 +12,7 @@ El formulario prevé una demostración, **un intento de práctica** y **dos inte
 
 ## Pasos
 
-1. Campaña → **Preparación** → «Elegir intentos: empezar».
+1. Estudio → **Preparación** → «Elegir intentos: empezar».
 2. Vea las tres repeticiones completas, con margen si necesita contexto.
 3. Marque las dos que corresponden a los intentos del protocolo.
 4. Clasifique la restante: práctica, adicional, interrumpida, segmento incompleto, no evaluable u otro motivo.

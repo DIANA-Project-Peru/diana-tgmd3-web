@@ -24,9 +24,9 @@ Abra <http://127.0.0.1:5173> en Chrome o Edge. **Ctrl+C** guarda y detiene; la p
 - Si trabaja contra un servidor remoto, reenvíe los puertos **5173, 8180 y 9199**. La carpeta de videos se abre en el equipo donde está el navegador.
 - Para empezar de cero, detenga el entorno y borre `.pilot-data/`.
 
-Cuentas de prueba, contraseña `demo-1234`: `admin1`, `sup1`, `rater1`, `rater2`, `rater3` y `adj1`, todas `@demo.test`.
+Cuentas de prueba, contraseña `demo-1234`: `admin1`, `rater1`, `rater2`, `rater3` y `adj1`, todas `@demo.test`.
 
-Recorrido: `sup1` crea una campaña, abre la carpeta, registra y asigna → `rater1` abre la misma carpeta y evalúa.
+Recorrido: `admin1` entra al estudio, abre la carpeta, registra y asigna → `rater1` abre la misma carpeta y evalúa.
 
 ## Comandos
 
@@ -91,3 +91,9 @@ firestore.rules           permisos reales (la interfaz solo los refleja)
 24. [Resultados de la regresión visual](docs/24_RESULTADOS_REGRESION_VISUAL.md)
 
 [Registro de cambios](CHANGELOG.md) · [Capturas](docs/capturas/)
+
+### Estudios y permisos
+
+Inicio abre el único estudio activo. Si hay varios activos, permite escoger. Si no existe ninguno, el primer ingreso del administrador a Inicio crea el estudio DIANA. Los evaluadores entran directamente en Mis evaluaciones y los revisores acceden a Revisiones.
+
+Para actualizar una instalación, compruebe que existe una cuenta activa de administrador y publique las reglas de Firestore junto con la web. Netlify solo despliega la web. Desde Usuarios, asigne explícitamente un rol a las cuentas que indiquen «Reasignar rol». Los perfiles antiguos de supervisor quedan bloqueados hasta ese cambio. El rol interno del revisor sigue siendo `adjudicator`. En los registros históricos y nuevos, `supervisor` en `selection_mode` y `selection_source` identifica la selección administrativa de intentos, sin conceder permisos. Se conservan los identificadores, colecciones y nombres de archivos de exportación.

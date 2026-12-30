@@ -9,6 +9,7 @@ import { Async } from '../ui/Async.tsx'
 import { Badge, StatusBadge, type Tone } from '../ui/Badge.tsx'
 import { DataTable } from '../ui/DataTable.tsx'
 import { EmptyState } from '../ui/EmptyState.tsx'
+import { Metrics } from '../ui/Metrics.tsx'
 import { FolderBar } from '../ui/FolderBar.tsx'
 import { SearchField } from '../ui/SearchField.tsx'
 
@@ -41,33 +42,39 @@ export function RaterHome() {
   const valid = (state.data ?? []).filter((a) => a.status !== 'withdrawn')
   const pending = valid.filter(FILTERS.pending[1])
   const next = pending.find((a) => a.status === 'in_progress') ?? pending.find((a) => ['ok', 'info'].includes(local(a)[1]))
-  const available = valid.filter((a) => find(a.video_id)?.ready).length
+  const available = valid.filter(a => ['ok', 'info'].includes(local(a)[1])).length
   const campaigns = [...new Set(valid.map((a) => a.campaign_id))].sort()
 
   return (
     <main className="page">
       <div className="page-head">
-        <div><h1>Mis evaluaciones</h1>
-          {state.data !== null && valid.length > 0 && <p>{valid.length} {valid.length === 1 ? 'participante asignado' : 'participantes asignados'} · {pending.length} por hacer{items.length > 0 ? ` · ${available} con sus archivos en este equipo` : ''}</p>}</div>
+        <h1>Mis evaluaciones</h1>
         {next && <Link className="button primary" to={`/evaluar/${next.assignment_id}`}>{next.status === 'in_progress' ? `Continuar con ${next.video_id}` : `Empezar con ${next.video_id}`}</Link>}
       </div>
+      {state.data && <Metrics items={[
+        ['Por hacer', pending.length],
+        ['En progreso', valid.filter(FILTERS.in_progress[1]).length],
+        ['Enviadas', valid.length - pending.length],
+        ['Asignadas', valid.length],
+        ['Con archivos locales', available],
+      ]} />}
       <FolderBar />
       <Async state={state}>{() => {
-        if (valid.length === 0) return <EmptyState title="Todavía no tiene evaluaciones asignadas" action={<button type="button" onClick={() => void state.reload()}>Actualizar</button>}>Cuando un supervisor le asigne participantes, aparecerán aquí.</EmptyState>
+        if (valid.length === 0) return <EmptyState title="Todavía no tiene evaluaciones asignadas" action={<button type="button" onClick={() => void state.reload()}>Actualizar</button>}>Cuando un administrador le asigne participantes, aparecerán aquí.</EmptyState>
         const matching = valid.filter((a) => (!campaign || a.campaign_id === campaign) && a.video_id.toLowerCase().includes(search.trim().toLowerCase()))
         const rows = matching.filter(FILTERS[filter][1])
         return (
           <>
             <div className="filters">
               <div className="field grow">Participante<SearchField label="Buscar participante" value={search} onChange={setSearch} /></div>
-              {campaigns.length > 1 && <label className="field">Campaña<select value={campaign} onChange={(e) => setCampaign(e.target.value)}><option value="">Todas las campañas</option>{campaigns.map((c) => <option key={c}>{c}</option>)}</select></label>}
+              {campaigns.length > 1 && <label className="field">Estudio<select value={campaign} onChange={(e) => setCampaign(e.target.value)}><option value="">Todos los estudios</option>{campaigns.map((c) => <option key={c}>{c}</option>)}</select></label>}
               <button type="button" onClick={() => void state.reload()}>Actualizar</button>
             </div>
             <div className="chips" role="group" aria-label="Mostrar">
               {(Object.keys(FILTERS) as Filter[]).map((k) => <button key={k} type="button" aria-pressed={filter === k} onClick={() => setFilter(k)}>{FILTERS[k][0]} ({matching.filter(FILTERS[k][1]).length})</button>)}
             </div>
             <DataTable>
-              <thead><tr><th>Participante</th><th>Campaña</th><th>Estado</th><th>Progreso</th><th>Archivos en este equipo</th><th /></tr></thead>
+              <thead><tr><th>Participante</th><th>Estudio</th><th>Estado</th><th>Progreso</th><th>Archivos en este equipo</th><th /></tr></thead>
               <tbody>{rows.map((a) => {
                 const [text, tone] = local(a)
                 return (
