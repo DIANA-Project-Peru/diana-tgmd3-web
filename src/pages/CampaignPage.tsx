@@ -18,17 +18,19 @@ import { Overview } from './campaign/Overview.tsx'
 import { ProgressStrip } from './campaign/ProgressStrip.tsx'
 import { ResultsTab } from './campaign/ResultsTab.tsx'
 import { AdjudicationTab } from './campaign/AdjudicationTab.tsx'
+import { LotsTab } from './campaign/LotsTab.tsx'
+import { RoundsBar } from './campaign/RoundsBar.tsx'
 
 export interface CampaignData { campaign: Campaign; cases: Case[]; assignments: Assignment[] }
 
-const TABS = { resumen: 'Resumen', casos: 'Participantes', preparacion: 'Preparación', asignaciones: 'Asignaciones', adjudicacion: 'Revisiones', resultados: 'Resultados', registro: 'Registro' } as const
+const TABS = { resumen: 'Resumen', casos: 'Participantes', preparacion: 'Preparación', lotes: 'Lotes', asignaciones: 'Asignaciones', adjudicacion: 'Revisiones', resultados: 'Resultados', registro: 'Registro' } as const
 type Tab = keyof typeof TABS
 
 export function CampaignPage() {
   const { id = '' } = useParams()
   const { role } = useProfile()
   const [params, setParams] = useSearchParams()
-  const available: Tab[] = role === 'adjudicator' ? ['adjudicacion'] : ['resumen', 'casos', 'preparacion', 'asignaciones', 'adjudicacion', 'resultados', 'registro']
+  const available: Tab[] = role === 'adjudicator' ? ['adjudicacion'] : ['resumen', 'casos', 'preparacion', 'lotes', 'asignaciones', 'adjudicacion', 'resultados', 'registro']
   const requested = params.get('ver') as Tab
   const tab = available.includes(requested) ? requested : available[0]
   const action = useAction()
@@ -51,6 +53,7 @@ export function CampaignPage() {
             </div>
           </div>
           {action.error && <p role="alert">{action.error}</p>}
+          <RoundsBar campaign={data.campaign} />
 
           {available.length > 1 && <div className="sections" role="group" aria-label="Secciones">{available.map((t) => <button key={t} type="button" aria-pressed={t === tab} onClick={() => { setNotice(''); setParams({ ver: t }) }}>{TABS[t]}</button>)}</div>}
           {notice && <p className="notice done" role="status">{notice}</p>}
@@ -58,8 +61,9 @@ export function CampaignPage() {
           {tab === 'resumen' && <Overview data={data} />}
           {tab === 'casos' && <CasesTab data={data} reload={state.reload} notify={setNotice} />}
           {tab === 'preparacion' && <PreparationTab data={data} reload={state.reload} />}
+          {tab === 'lotes' && <LotsTab data={data} reload={state.reload} notify={setNotice} />}
           {tab === 'asignaciones' && <AssignmentsTab data={data} reload={state.reload} />}
-          {tab === 'adjudicacion' && <AdjudicationTab key={id} data={data} />}
+          {tab === 'adjudicacion' && <AdjudicationTab key={id} data={data} reload={state.reload} />}
           {tab === 'resultados' && <ResultsTab data={data} />}
           {tab === 'registro' && <AuditTab campaignId={id} />}
         </>

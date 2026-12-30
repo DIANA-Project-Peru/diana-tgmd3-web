@@ -132,3 +132,25 @@ dialog > :not(header) { margin: 16px 22px; } dialog .table-card { box-shadow: no
   overflow-wrap: anywhere;
 }
 .rater-progress progress { width: 100%; accent-color: var(--diana-primary); }
+
+/* Distribución y descargas (cuarta iteración) */
+.steps { list-style: none; counter-reset: step; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 10px; padding: 0; margin: 14px 0; }
+.steps li { counter-increment: step; display: grid; gap: 6px; align-content: start; border: 1px solid var(--diana-border); border-radius: var(--diana-radius-md); background: var(--diana-surface); padding: 12px 14px 12px 50px; position: relative; font-size: var(--diana-text-sm); color: var(--diana-muted); }
+.steps li::before { content: counter(step); position: absolute; left: 14px; top: 12px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 8px; background: var(--diana-lavender); color: var(--diana-primary); font-weight: 700; }
+.steps li.current { border-color: var(--diana-primary-soft); background: var(--diana-lavender-faint); }
+.steps li.done::before { content: '✓'; }
+.steps li b { color: var(--diana-ink); font-size: var(--diana-text-md); }
+.steps li span { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.transfer { display: grid; grid-template-columns: 1fr auto; gap: 6px 14px; align-items: center; margin-top: 12px; padding: 10px 14px; border: 1px solid var(--diana-lavender-border); border-radius: var(--diana-radius-md); background: var(--diana-lavender-faint); font-size: var(--diana-text-sm); }
+.transfer progress { grid-column: 1; width: 100%; }
+.transfer button { grid-row: 1 / span 2; grid-column: 2; }
+.downloads .toolbar { margin-top: 4px; }
+.wizard { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin: 14px 0; }
+.wizard fieldset, fieldset.outcome { border: 1px solid var(--diana-border); border-radius: var(--diana-radius-md); padding: 10px 14px 12px; margin: 0; }
+.wizard legend, fieldset.outcome legend { font-weight: 700; padding: 0 6px; }
+.rounds { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.rounds .chips .button { min-height: 32px; padding: 4px 12px; border-radius: var(--diana-radius-pill); font-size: var(--diana-text-sm); color: var(--diana-muted); }
+.rounds .chips .button[aria-current='page'] { background: var(--diana-lavender); border-color: var(--diana-lavender-border); color: var(--diana-primary-dark); }
+.notice.release { border-color: var(--diana-lavender-border); background: var(--diana-lavender-faint); }
+.notice.release > strong { color: var(--diana-primary-dark); font-size: var(--diana-text-md); }
+td.actions { white-space: normal; } td.actions > button, td.actions > .button { margin: 2px 0 2px 6px; }

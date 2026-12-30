@@ -5,23 +5,26 @@ import { SHORTCUTS } from './shortcuts.ts'
 
 const STEPS: Record<'rater' | 'adjudicator' | 'manager', string[]> = {
   rater: [
-    'Abra la carpeta con los MP4 y sus CSV. Los archivos se leen en este equipo y nunca se envían.',
-    'Entre en un participante. La aplicación comprueba una vez que el video sea el registrado.',
-    'Observe el intento 1 y puntúe su columna; después haga lo mismo con el intento 2. Solo se puntúa el intento que está en pantalla.',
+    'La primera vez, en «Archivos de evaluación», vincule su cuenta de Google y elija una carpeta de este equipo (por ejemplo, Documentos/DIANA). Use Chrome o Edge.',
+    'Descargue solo los participantes con los que va a trabajar, por ejemplo los próximos cinco. Cada archivo se comprueba con su huella antes de darlo por listo.',
+    'Entre en un participante. Observe el intento 1 y puntúe su columna; después haga lo mismo con el intento 2. Solo se puntúa el intento que está en pantalla.',
     'Use NO cuando algo no se pueda observar e indique el motivo. No es lo mismo que 0.',
     'Cuando aparezca «Guardado», puede cerrar y seguir otro día. Al completar todo, use «Revisar y enviar».',
+    'Si el administrador lo autoriza, verá un aviso para liberar espacio: la aplicación comprueba cada archivo antes de borrarlo y nunca borra nada sin su confirmación.',
   ],
   adjudicator: [
-    'Entre en un estudio y elija un participante listo para revisar.',
-    'Abra la carpeta de videos: sin el material verificado no se pueden resolver discrepancias.',
-    'Recorra la lista, observe el intento, decida y justifique. Los evaluadores aparecen como A, B y C.',
-    'Cierre la revisión cuando no queden casillas por decidir ni por justificar.',
+    'En «Revisiones» verá cada participante con su modalidad: individual (una sola evaluación prevista) o concordancia (dos o tres evaluaciones).',
+    'Descargue solo los videos que va a revisar. Sin el material verificado no se pueden cambiar decisiones.',
+    'Concordancia: recorra las discrepancias, observe, decida y justifique. Los evaluadores aparecen como A, B y C.',
+    'Individual: apruebe la evaluación, solicite correcciones o revise decisiones con su justificación. La evaluación original no cambia y no es una concordancia.',
+    'Cierre la revisión cuando no quede nada por decidir ni por justificar.',
   ],
   manager: [
-    'Abra el estudio desde Inicio y registre los participantes desde su carpeta local.',
+    'Abra el estudio desde Inicio. Prepare antes los videos y sus CSV en Phantom y sincronícelos con Google Drive (docs/30); después regístrelos desde «Participantes» > «Registrar desde el catálogo de materiales», o desde una carpeta local.',
     'En «Preparación», elija los intentos cuando haya repeticiones de más y registre la lateralidad que conste.',
-    'Asigne los evaluadores en «Participantes» y siga su avance en «Asignaciones».',
-    'Cuando terminen, un revisor resuelve las discrepancias y usted exporta desde «Resultados».',
+    'En «Lotes», cree la entrega y use «Distribuir»: previsualice el reparto antes de confirmarlo.',
+    'En «Distribución», use «Actualizar accesos» y comparta el enlace personal de cada evaluador. Siga ahí el avance y autorice la liberación de espacio cuando todo esté enviado.',
+    'Un revisor resuelve las revisiones individuales y las discrepancias; usted exporta desde «Resultados».',
   ],
 }
 

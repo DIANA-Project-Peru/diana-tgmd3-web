@@ -96,7 +96,7 @@ export async function supersedeCase(actor: UserProfile, campaign: Campaign, old:
 export function newAssignment(actor: UserProfile, c: Case, uid: string, code: string): Assignment {
   return {
     assignment_id: assignmentIdFor(c.case_id, uid), case_id: c.case_id, campaign_id: c.campaign_id, video_id: c.video_id,
-    rater_uid: uid, rater_code: code, video_sha256: c.video_sha256, csv_sha256: c.csv_sha256, revision: 1, status: 'assigned',
+    rater_uid: uid, rater_code: code, video_sha256: c.video_sha256, csv_sha256: c.csv_sha256, video_size: c.video_size, revision: 1, status: 'assigned',
     decided: 0, required: c.required_slots.length, incident: '', reopen_reason: '', created_by: actor.uid, audit_ref: null,
   }
 }

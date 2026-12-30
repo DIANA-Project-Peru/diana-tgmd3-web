@@ -13,13 +13,24 @@ export const canPickDirectory = () => typeof picker() === 'function'
 const RELEVANT = /\.(mp4|csv)$/i
 const MAX_DEPTH = 3
 
-async function readHandle(dir: DirectoryHandle, depth = 0): Promise<File[]> {
+/** MP4 y CSV de una carpeta (y de sus subcarpetas, hasta tres niveles). */
+export async function readHandle(dir: DirectoryHandle | FileSystemDirectoryHandle, depth = 0): Promise<File[]> {
   const files: File[] = []
-  for await (const entry of dir.values()) {
+  for await (const entry of (dir as DirectoryHandle).values()) {
     if (entry.kind === 'file') { if (RELEVANT.test(entry.name)) files.push(await entry.getFile()) }
     else if (depth < MAX_DEPTH) files.push(...(await readHandle(entry, depth + 1)))
   }
   return files
+}
+
+/** Carpeta con permiso de escritura, para descargar y liberar espacio. null si se cancela. */
+export async function pickWritableDirectory(): Promise<FileSystemDirectoryHandle | null> {
+  try {
+    return await (window as unknown as { showDirectoryPicker(o: { id: string; mode: 'readwrite' }): Promise<FileSystemDirectoryHandle> }).showDirectoryPicker({ id: 'diana-tgmd3', mode: 'readwrite' })
+  } catch (e) {
+    if (e instanceof DOMException && e.name === 'AbortError') return null
+    throw e
+  }
 }
 
 /** null si la persona cancela. */

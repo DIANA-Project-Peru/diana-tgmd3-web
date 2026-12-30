@@ -17,7 +17,23 @@ export interface LocalFilesApi {
    * niega la lectura si cambiaron en disco; entonces el par deja de ser válido.
    */
   recheck(item: LocalItem): Promise<boolean>
+  /** Carpeta DIANA recordada (con permiso de escritura), o null. */
+  folder: FileSystemDirectoryHandle | null
+  /** `prompt`: hay carpeta recordada pero el navegador pide confirmar el permiso. */
+  access: FolderAccess
+  /** Elige la carpeta de trabajo con permiso de escritura y la recuerda. */
+  chooseFolder(): Promise<boolean>
+  /** Vuelve a pedir el permiso de la carpeta recordada (desde un clic). */
+  reconnect(): Promise<boolean>
+  /** Olvida la carpeta en este navegador. No borra ningún archivo. */
+  forget(): Promise<void>
+  /** Relee la carpeta: archivos nuevos, borrados o cambiados. */
+  refresh(): Promise<void>
+  /** Registra la huella ya comprobada de un archivo (descarga verificada). */
+  remember(file: File, sha256: string): void
 }
+
+export type FolderAccess = 'none' | 'prompt' | 'granted'
 
 export const LocalFilesContext = createContext<LocalFilesApi | null>(null)
 

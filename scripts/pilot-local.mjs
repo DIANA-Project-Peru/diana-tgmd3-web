@@ -71,6 +71,14 @@ setInterval(() => { save().catch((e) => console.error(`Copia automática fallida
 const vite = start('npx', ['vite', '--mode', 'emulator', '--strictPort'])
 vite.stdout.pipe(process.stdout)
 vite.on('exit', () => { if (!stopping) void stop(1) })
+// --drive <carpeta>: publica esa carpeta en el simulador local de Google Drive.
+const drive = process.argv.indexOf('--drive')
+if (drive > 0 && process.argv[drive + 1]) {
+  for (let i = 0; i < 120; i += 1) { if (await fetch('http://127.0.0.1:5173/mock-google/mock/state').then((r) => r.ok, () => false)) break; await new Promise((r) => setTimeout(r, 500)) }
+  console.log('Publicando la carpeta en el simulador de Google Drive (la primera vez calcula las huellas; puede tardar un minuto)…')
+  const publish = spawn('node', ['--import', 'tsx', 'scripts/local-drive.ts', process.argv[drive + 1]], { stdio: 'inherit' })
+  await new Promise((resolve) => publish.on('exit', resolve))
+}
 console.log(`\nAbra http://127.0.0.1:5173 en Chrome o Edge. Contraseña de todas las cuentas: ${PASSWORD}`)
 for (const u of USERS) console.log(`  ${`${u.uid}@demo.test`.padEnd(20)} ${u.role}`)
 console.log('\nCtrl+C guarda y detiene. Los datos quedan en .pilot-data/ y se recuperan la próxima vez.')

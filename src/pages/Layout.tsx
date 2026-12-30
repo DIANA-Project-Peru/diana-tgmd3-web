@@ -18,7 +18,7 @@ export function Layout() {
   const { pathname } = useLocation()
   const evaluating = pathname.startsWith('/evaluar/')
   /** Donde se trabaja con video, el encabezado cede altura. */
-  const working = evaluating || /^\/estudios\/[^/]+\/(revisar|intentos)\//.test(pathname)
+  const working = evaluating || /^\/estudios\/[^/]+\/(revisar|revisar-individual|intentos)\//.test(pathname)
   const study = pathname.match(/^\/estudios\/[^/]+/)?.[0]
   const manages = profile.role === 'admin'
   const leave = () => (pendingKeys(profile.uid).length + memoryOnly.count > 0 ? setLeaving(true) : void signOut())
@@ -27,11 +27,12 @@ export function Layout() {
       <header className={`site${working ? ' compact' : ''}`}>
         <Link to="/" aria-label="DIANA, inicio"><Brand /></Link>
         <nav aria-label="Principal">
-          {profile.role === 'rater' && <NavLink to="/evaluaciones" className={evaluating ? 'active' : undefined}>Mis evaluaciones</NavLink>}
+          {profile.role === 'rater' && <NavLink to="/evaluaciones" className={evaluating || pathname.startsWith('/descargas/') ? 'active' : undefined}>Mis evaluaciones</NavLink>}
           {(manages || profile.role === 'adjudicator') && <>
             <NavLink to={study ?? '/inicio'}>{manages ? 'Inicio' : 'Revisiones'}</NavLink>
             <NavLink end to="/estudios">Estudios</NavLink>
           </>}
+          {profile.role === 'admin' && <NavLink to="/distribucion">Distribución</NavLink>}
           {profile.role === 'admin' && <NavLink to="/usuarios">Usuarios</NavLink>}
           <button type="button" onClick={() => setHelp(true)}>Ayuda</button>
         </nav>

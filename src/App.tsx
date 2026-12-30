@@ -7,6 +7,8 @@ import { LoginPage } from './pages/LoginPage.tsx'
 import { RaterHome } from './pages/RaterHome.tsx'
 import { EvaluatePage } from './pages/EvaluatePage.tsx'
 import { LocalFilesProvider } from './state/LocalFilesProvider.tsx'
+import { DownloadsProvider } from './drive/DownloadsProvider.tsx'
+import { DeliveryPage } from './pages/DeliveryPage.tsx'
 import { useProfile, useSession } from './state/session.ts'
 
 // El evaluador no descarga las pantallas de gestión.
@@ -15,6 +17,8 @@ const CampaignsPage = lazy(() => import('./pages/CampaignsPage.tsx').then((m) =>
 const CampaignPage = lazy(() => import('./pages/CampaignPage.tsx').then((m) => ({ default: m.CampaignPage })))
 const SelectionPage = lazy(() => import('./pages/SelectionPage.tsx').then((m) => ({ default: m.SelectionPage })))
 const AdjudicationPage = lazy(() => import('./pages/AdjudicationPage.tsx').then((m) => ({ default: m.AdjudicationPage })))
+const ReviewPage = lazy(() => import('./pages/ReviewPage.tsx').then((m) => ({ default: m.ReviewPage })))
+const DistributionPage = lazy(() => import('./pages/DistributionPage.tsx').then((m) => ({ default: m.DistributionPage })))
 
 const HOME: Record<Role, string> = { rater: '/evaluaciones', adjudicator: '/inicio', admin: '/inicio' }
 
@@ -39,10 +43,10 @@ function Only({ roles }: { roles: Role[] }) {
 const router = createBrowserRouter([{
   element: <Layout />,
   children: [
-    { element: <Only roles={['rater']} />, children: [{ path: '/evaluaciones', element: <RaterHome /> }, { path: '/evaluar/:id', element: <EvaluatePage /> }] },
-    { element: <Only roles={['admin', 'adjudicator']} />, children: [{ path: '/inicio', element: <CampaignsPage home /> }, { path: '/estudios', element: <CampaignsPage /> }, { path: '/estudios/:id', element: <StudyRoute /> }, { path: '/estudios/:id/revisar/:caseId', element: <AdjudicationPage /> }] },
+    { element: <Only roles={['rater']} />, children: [{ path: '/evaluaciones', element: <RaterHome /> }, { path: '/evaluar/:id', element: <EvaluatePage /> }, { path: '/descargas/:id', element: <DeliveryPage /> }] },
+    { element: <Only roles={['admin', 'adjudicator']} />, children: [{ path: '/inicio', element: <CampaignsPage home /> }, { path: '/estudios', element: <CampaignsPage /> }, { path: '/estudios/:id', element: <StudyRoute /> }, { path: '/estudios/:id/revisar/:caseId', element: <AdjudicationPage /> }, { path: '/estudios/:id/revisar-individual/:caseId', element: <ReviewPage /> }] },
     { element: <Only roles={['admin']} />, children: [{ path: '/estudios/:id/intentos/:caseId', element: <SelectionPage /> }] },
-    { element: <Only roles={['admin']} />, children: [{ path: '/usuarios', element: <UsersPage /> }] },
+    { element: <Only roles={['admin']} />, children: [{ path: '/usuarios', element: <UsersPage /> }, { path: '/distribucion', element: <DistributionPage /> }] },
     { path: '/campanas/*', element: <LegacyStudy /> },
     { path: '*', element: <Home /> },
   ],
@@ -54,5 +58,5 @@ export function App() {
   if (state.kind === 'anonymous') return <LoginPage />
   if (state.kind === 'blocked') return <BlockedPage />
   // La clave descarta los archivos abiertos al cambiar de usuario.
-  return <LocalFilesProvider key={state.profile.uid}><RouterProvider router={router} /></LocalFilesProvider>
+  return <LocalFilesProvider key={state.profile.uid} uid={state.profile.uid}><DownloadsProvider><RouterProvider router={router} /></DownloadsProvider></LocalFilesProvider>
 }

@@ -4,6 +4,7 @@ import type { AuditType, UserProfile } from '../domain/model.ts'
 import { withTimeout } from '../state/timeout.ts'
 
 export type CollectionName = 'users' | 'campaigns' | 'cases' | 'rosters' | 'assignments' | 'evaluations' | 'adjudications' | 'audit_events'
+  | 'lots' | 'materials' | 'material_segmentations' | 'drive_links' | 'drive_grants' | 'access_jobs' | 'deliveries' | 'releases' | 'local_reports' | 'reviews'
 export const ref = (name: CollectionName, id: string): DocumentReference => doc(db, name, id)
 
 const ONE_MS = 20_000
