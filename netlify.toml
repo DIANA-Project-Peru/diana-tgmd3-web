@@ -5,21 +5,31 @@
 [build.environment]
   NODE_VERSION = "22"
 
+# Funciones bajo demanda (docs/29): gestionan permisos y metadatos de Google
+# Drive. Ningún video pasa por ellas. Sus credenciales son variables de entorno
+# con alcance «Functions», nunca VITE_*.
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+
 # Los despliegues de prueba usan las variables del contexto «deploy-preview» de
 # Netlify, que deben apuntar al proyecto Firebase de pruebas (docs/10).
 
 [[headers]]
   for = "/*"
   [headers.values]
-    # connect-src limita la red a Authentication y Firestore. Los videos solo
-    # pueden cargarse desde blob:, es decir, desde el propio equipo.
-    Content-Security-Policy = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; media-src blob:; worker-src 'self'; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
+    # connect-src limita la red a Authentication, Firestore y la API de Drive
+    # (descarga directa al equipo con la cuenta de Google de cada persona). Los
+    # videos solo se reproducen desde blob:, es decir, desde el propio equipo.
+    # accounts.google.com/gsi/ es Google Identity Services (autorización de Drive).
+    Content-Security-Policy = "default-src 'none'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src 'self'; font-src 'self'; media-src blob:; worker-src 'self'; frame-src https://accounts.google.com/gsi/; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://accounts.google.com/gsi/; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
     Strict-Transport-Security = "max-age=31536000; includeSubDomains"
     X-Content-Type-Options = "nosniff"
     X-Frame-Options = "DENY"
     Referrer-Policy = "no-referrer"
     Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=(), usb=(), fullscreen=(self)"
-    Cross-Origin-Opener-Policy = "same-origin"
+    # La ventana de autorización de Google necesita comunicarse con esta página.
+    Cross-Origin-Opener-Policy = "same-origin-allow-popups"
     X-Robots-Tag = "noindex, nofollow"
 
 [[headers]]
