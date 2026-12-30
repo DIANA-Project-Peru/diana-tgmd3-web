@@ -3,6 +3,7 @@
 // absolutos del video; las marcas de fecha son Timestamp del servidor.
 import type { DecisionMap, SkillId, SlotKey } from './tgmd3/types.ts'
 import { Sha256 } from './sha256.ts'
+import type { RoundKind } from './distribution/types.ts'
 
 export type Role = 'admin' | 'rater' | 'adjudicator'
 export const ROLES: readonly Role[] = ['admin', 'rater', 'adjudicator']
@@ -39,6 +40,10 @@ export interface Campaign {
   created_by: string
   created_at?: unknown
   updated_at?: unknown
+  /** Ronda de otro estudio (ausente o null: es el estudio principal). */
+  round_of?: string | null
+  round_kind?: RoundKind
+  round_label?: string
 }
 
 export type Eligibility = 'eligible' | 'evaluator_choice' | 'not_eligible'
@@ -145,6 +150,11 @@ export interface Roster {
   raters: Record<string, number>
   /** Evaluador afectado por la última escritura; lo comprueban las reglas. */
   changed: string
+  /**
+   * Diseño previsto: 1 = revisión individual; 2 o 3 = concordancia. Ausente en
+   * los planteles anteriores a la cuarta iteración (diseño sin definir).
+   */
+  planned?: 1 | 2 | 3
   created_at?: unknown
   updated_at?: unknown
 }
@@ -171,6 +181,10 @@ export interface Assignment {
   created_at?: unknown
   updated_at?: unknown
   audit_ref: string | null
+  /** Lote de distribución con el que se asignó; ausente en las anteriores. */
+  lot_id?: string | null
+  /** Copia del tamaño del MP4 del caso, para no leer cada caso al listar. Ausente en las anteriores. */
+  video_size?: number
 }
 
 export interface Evaluation {
@@ -238,6 +252,44 @@ export interface Adjudication {
   audit_ref: string | null
 }
 
+export type ReviewOutcome = 'approved' | 'changes_requested' | 'revised'
+export const REVIEW_OUTCOME_LABEL: Record<ReviewOutcome, string> = {
+  approved: 'Aprobada',
+  changes_requested: 'Correcciones solicitadas',
+  revised: 'Decisiones revisadas',
+}
+
+/**
+ * Revisión individual de una evaluación prevista para una sola persona. No es
+ * concordancia: no hay otra evaluación con la que comparar. La evaluación
+ * original no se modifica; `revised_decisions` solo guarda lo que el revisor
+ * cambia, cada cambio con su justificación.
+ */
+export interface Review {
+  review_id: string
+  case_id: string
+  campaign_id: string
+  video_id: string
+  evaluation_id: string
+  reviewer_uid: string
+  reviewer_code: string
+  catalog_version: string
+  scoring_version: string
+  outcome: ReviewOutcome | null
+  comments: string
+  revised_decisions: DecisionMap
+  justifications: Partial<Record<SlotKey, string>>
+  material: AdjudicationMaterial | null
+  application_version: string
+  status: 'draft' | 'final'
+  seq: number
+  created_at?: unknown
+  updated_at?: unknown
+  finalized_at?: unknown
+  audit_ref: string | null
+}
+export const reviewIdFor = (evaluationId: string) => `${evaluationId}__rev`
+
 export type AuditType =
   | 'user_created'
   | 'user_updated'
@@ -248,6 +300,9 @@ export type AuditType =
   | 'assignment_withdrawn'
   | 'evaluation_submitted'
   | 'adjudication_final'
+  | 'review_final'
+  | 'release_authorized'
+  | 'release_revoked'
 
 export interface AuditEvent {
   type: AuditType

@@ -26,6 +26,14 @@ service cloud.firestore {
     function created(fields) {
       return exact(fields) && after().created_at == request.time && after().updated_at == request.time;
     }
+    // Campos añadidos después: los documentos anteriores no los tienen y siguen siendo válidos.
+    function createdWith(fields, optional) {
+      let keys = after().keys();
+      return keys.hasAll(fields) && keys.hasOnly(fields.concat(optional))
+        && after().created_at == request.time && after().updated_at == request.time;
+    }
+    function lotPath(c, l) { return /databases/$(database)/documents/lots/$(c + '__' + l); }
+    function campaignPath(id) { return /databases/$(database)/documents/campaigns/$(id); }
     function changes(fields) {
       return after().updated_at == request.time && after().diff(before()).affectedKeys().hasOnly(fields);
     }
@@ -69,13 +77,22 @@ service cloud.firestore {
         return validMode(d.selection_mode) && d.name is string && d.project is string
           && d.status in ['active','closed'];
       }
+      // Una ronda es otro documento con `round_of`; no hay rondas de rondas.
+      function round(d) {
+        return !('round_of' in d) || d.round_of == null || (
+          d.round_of is string && d.round_of != id && exists(campaignPath(d.round_of))
+          && !('round_of' in get(campaignPath(d.round_of)).data && get(campaignPath(d.round_of)).data.round_of != null)
+          && d.round_kind in ['definitive','pilot','training']
+          && d.round_label is string && d.round_label.size() > 0 && d.round_label.size() <= 60);
+      }
       allow read: if active() && oversight();
       allow create: if active() && management()
-        && created(['campaign_id','project','name','selection_mode','catalog_version','status','created_by','created_at','updated_at'])
+        && createdWith(['campaign_id','project','name','selection_mode','catalog_version','status','created_by','created_at','updated_at'],
+          ['round_of','round_kind','round_label'])
         && validId(id) && after().campaign_id == id && after().created_by == uid()
-        && after().catalog_version is string && after().status == 'active' && campaign(after());
-      allow update: if active() && management() && campaign(after())
-        && changes(['name','project','selection_mode','status','updated_at']);
+        && after().catalog_version is string && after().status == 'active' && campaign(after()) && round(after());
+      allow update: if active() && management() && campaign(after()) && round(after())
+        && changes(['name','project','selection_mode','status','updated_at','round_label']);
       allow delete: if false;
     }
 
@@ -186,7 +203,8 @@ service cloud.firestore {
 
     match /rosters/{id} {
       function shape(d) {
-        return d.raters is map && d.raters.size() <= 20 && d.changed is string;
+        return d.raters is map && d.raters.size() <= 20 && d.changed is string
+          && (!('planned' in d) || d.planned in [1, 2, 3]);
       }
       function oneChange(d) {
         let keys = d.raters.diff(before().raters).affectedKeys();
@@ -196,12 +214,13 @@ service cloud.firestore {
       }
       allow read: if active() && oversight();
       allow create: if active() && management()
-        && created(['case_id','campaign_id','raters','changed','created_at','updated_at'])
+        && createdWith(['case_id','campaign_id','raters','changed','created_at','updated_at'], ['planned'])
         && shape(after()) && after().case_id == id && !exists(casePath(id))
         && getAfter(casePath(id)).data.campaign_id == after().campaign_id
         && after().raters.values().hasOnly([1]);
       allow update: if active() && management() && shape(after())
-        && changes(['raters','changed','updated_at']) && oneChange(after());
+        && ((changes(['raters','changed','updated_at','planned']) && oneChange(after()))
+          || (changes(['planned','updated_at']) && after().diff(before()).affectedKeys().hasAny(['planned'])));
       allow delete: if false;
     }
 
@@ -219,7 +238,11 @@ service cloud.firestore {
           && rater.status == 'active' && rater.role == 'rater' && rater.code == d.rater_code
           && d.created_by == uid() && d.status == 'assigned' && d.revision is int && d.revision == 1
           && consistent(getAfter(rosterPath(d.case_id)).data.raters,d)
-          && d.decided == 0 && d.reopen_reason is string && d.audit_ref == null;
+          && d.decided == 0 && d.reopen_reason is string && d.audit_ref == null
+          && (!('video_size' in d) || d.video_size == c.video_size)
+          && (!('lot_id' in d) || d.lot_id == null || (d.lot_id is string
+            && getAfter(lotPath(d.campaign_id, d.lot_id)).data.campaign_id == d.campaign_id
+            && getAfter(lotPath(d.campaign_id, d.lot_id)).data.status == 'open'));
       }
       function adjust(a, d) {
         let c = getAfter(casePath(a.case_id)).data;
@@ -252,9 +275,9 @@ service cloud.firestore {
       }
       allow read: if active() && (oversight() || (role() == 'rater' && before().rater_uid == uid()));
       allow create: if active() && management()
-        && created(['assignment_id','case_id','campaign_id','video_id','rater_uid','rater_code','video_sha256',
+        && createdWith(['assignment_id','case_id','campaign_id','video_id','rater_uid','rater_code','video_sha256',
           'csv_sha256','revision','status','decided','required','incident','reopen_reason','created_by',
-          'created_at','updated_at','audit_ref']) && counts(after()) && assign(after());
+          'created_at','updated_at','audit_ref'], ['lot_id','video_size']) && counts(after()) && assign(after());
       allow update: if active() && counts(after()) && (
         (role() == 'rater' && before().rater_uid == uid() && progress(before(),after()))
         || (management() && manage(before(),after())
@@ -400,13 +423,193 @@ service cloud.firestore {
       allow create: if active() && exact(['type','target','campaign_id','actor_uid','actor_role','at','detail'])
         && after().actor_uid == uid() && after().actor_role == role() && after().at == request.time
         && after().type in ['user_created','user_updated','selection_confirmed','laterality_recorded','case_superseded',
-          'assignment_reopened','assignment_withdrawn','evaluation_submitted','adjudication_final']
-        && after().target is string && after().target.matches('^(users|cases|assignments|evaluations|adjudications)/[^/]+$')
+          'assignment_reopened','assignment_withdrawn','evaluation_submitted','adjudication_final',
+          'review_final','release_authorized','release_revoked']
+        && after().target is string && after().target.matches('^(users|cases|assignments|evaluations|adjudications|reviews|releases)/[^/]+$')
         && linked(after().target) && nullableString(after().campaign_id)
         && after().detail is string && after().detail.size() <= 1000;
       allow update: if false;
       allow delete: if false;
     }
+
+    // ─── Cuarta iteración: lotes, materiales, accesos, entregas y revisión individual ───
+
+    match /lots/{id} {
+      function lot(d) {
+        return d.name is string && d.name.size() > 0 && d.name.size() <= 120
+          && d.status in ['open','closed','archived'] && d.video_ids is list && d.video_ids.size() <= 1000;
+      }
+      allow read: if active() && oversight();
+      allow create: if active() && management()
+        && created(['lot_id','campaign_id','name','status','video_ids','created_by','created_at','updated_at'])
+        && validId(after().lot_id) && id == after().campaign_id + '__' + after().lot_id
+        && exists(campaignPath(after().campaign_id)) && after().status == 'open'
+        && after().created_by == uid() && lot(after());
+      allow update: if active() && management() && lot(after())
+        && changes(['name','status','video_ids','updated_at']);
+      allow delete: if false;
+    }
+
+    // Una versión de MP4 + CSV. Las huellas y la segmentación no cambian nunca:
+    // otra huella es otro documento (el id se deriva de ellas).
+    match /materials/{id} {
+      function hex(s) { return s is string && s.matches('^[a-f0-9]{64}$'); }
+      function material(d) {
+        return d.status in ['current','superseded'] && nullableString(d.superseded_by)
+          && d.segments is int && d.segments >= 0 && d.pending_skills is int && d.pending_skills >= 0 && d.pending_skills <= 13
+          && d.segmentation_revision is string
+          && nullableString(d.drive_video_id) && nullableString(d.drive_csv_id)
+          && d.validation in ['valid','invalid'] && d.issues is list && d.issues.size() <= 200
+          && d.sync_state in ['synced','pending','error'] && d.sync_error is string && d.sync_error.size() <= 500
+          && d.checked_at is string;
+      }
+      allow read: if active() && oversight();
+      allow create: if active() && management()
+        && created(['material_id','video_id','status','superseded_by','video_sha256','csv_sha256','video_size','csv_size',
+          'drive_video_id','drive_csv_id','segments','segmentation_revision','pending_skills','validation','issues',
+          'sync_state','sync_error','checked_at','created_by','created_at','updated_at'])
+        && validId(after().video_id) && hex(after().video_sha256) && hex(after().csv_sha256)
+        && id == after().material_id
+        && id == after().video_id + '__' + after().video_sha256[0:16] + '_' + after().csv_sha256[0:16]
+        && after().video_size is int && after().video_size > 0 && after().csv_size is int && after().csv_size > 0
+        && existsAfter(/databases/$(database)/documents/material_segmentations/$(id))
+        && after().status == 'current' && after().superseded_by == null
+        && after().created_by == uid() && material(after());
+      allow update: if active() && management() && material(after())
+        && changes(['status','superseded_by','drive_video_id','drive_csv_id','validation','issues','sync_state',
+          'sync_error','checked_at','updated_at']);
+      allow delete: if false;
+    }
+
+    match /material_segmentations/{id} {
+      allow read: if active() && oversight();
+      allow create: if active() && management()
+        && created(['material_id','video_id','segmentation','created_by','created_at','updated_at'])
+        && after().material_id == id && after().created_by == uid()
+        && getAfter(/databases/$(database)/documents/materials/$(id)).data.video_id == after().video_id
+        && after().segmentation is map && after().segmentation.source_id == after().video_id
+        && after().segmentation.segments is list && after().segmentation.segments.size() <= 400;
+      allow update, delete: if false;
+    }
+
+    // Solo las funciones del servidor escriben estas tres colecciones, después
+    // de comprobar la identidad y el permiso de quien llama.
+    match /drive_links/{id} {
+      allow read: if active() && (id == uid() || management());
+      allow write: if false;
+    }
+    match /drive_grants/{id} {
+      allow read: if active() && (management() || resource.data.uid == uid());
+      allow write: if false;
+    }
+    match /access_jobs/{id} {
+      allow read: if active() && management();
+      allow write: if false;
+    }
+
+    // El identificador del enlace no autoriza: solo su destinatario puede leerlo.
+    match /deliveries/{id} {
+      allow read: if active() && (management() || resource.data.rater_uid == uid());
+      allow create: if active() && management()
+        && created(['delivery_id','rater_uid','rater_code','campaign_id','lot_id','lot_name','status','created_by','created_at','updated_at'])
+        && id.matches('^[A-Za-z0-9_-]{22,64}$') && after().delivery_id == id
+        && get(userPath(after().rater_uid)).data.role == 'rater' && get(userPath(after().rater_uid)).data.code == after().rater_code
+        && exists(campaignPath(after().campaign_id))
+        && (after().lot_id == null || exists(lotPath(after().campaign_id, after().lot_id)))
+        && after().lot_name is string && after().lot_name.size() <= 120
+        && after().status == 'active' && after().created_by == uid();
+      allow update: if active() && management() && before().status == 'active' && after().status == 'revoked'
+        && changes(['status','updated_at']);
+      allow delete: if false;
+    }
+
+    // Autorización para borrar copias locales. No borra nada por sí misma.
+    match /releases/{id} {
+      allow read: if active() && (management() || resource.data.rater_uid == uid());
+      allow create: if active() && management()
+        && created(['release_id','campaign_id','lot_id','rater_uid','rater_code','video_ids','video_sha256','csv_sha256',
+          'bytes','status','note','created_by','created_at','updated_at','audit_ref'])
+        && after().release_id == id && id.matches('^[A-Za-z0-9_-]{8,64}$')
+        && exists(campaignPath(after().campaign_id)) && nullableString(after().lot_id)
+        && get(userPath(after().rater_uid)).data.code == after().rater_code
+        && after().video_ids is list && after().video_ids.size() > 0 && after().video_ids.size() <= 1000
+        && after().video_sha256 is map && after().csv_sha256 is map
+        && after().video_sha256.size() == after().video_ids.size() && after().csv_sha256.size() == after().video_ids.size()
+        && after().bytes is int && after().bytes >= 0 && after().note is string && after().note.size() <= 500
+        && after().status == 'authorized' && after().created_by == uid()
+        && audited('release_authorized', 'releases/' + id);
+      allow update: if active() && management() && before().status == 'authorized' && after().status == 'revoked'
+        && changes(['status','updated_at','audit_ref']) && audited('release_revoked', 'releases/' + id);
+      allow delete: if false;
+    }
+
+    // Lo que el evaluador declara de su propio equipo, siempre al amparo de una autorización.
+    match /local_reports/{id} {
+      function report(d) {
+        let r = get(/databases/$(database)/documents/releases/$(d.release_id)).data;
+        return exact(['report_id','uid','video_id','release_id','state','at']) && d.at == request.time
+          && d.report_id == id && id == uid() + '__' + d.video_id && d.uid == uid()
+          && d.state in ['deleted_verified','deleted_manual']
+          && r.rater_uid == uid() && r.status == 'authorized' && d.video_id in r.video_ids;
+      }
+      allow read: if active() && (management() || resource.data.uid == uid());
+      allow create, update: if active() && report(after());
+      allow delete: if false;
+    }
+
+    // Revisión individual: una sola evaluación prevista (planned == 1). Nunca
+    // modifica la evaluación original y no es concordancia entre evaluadores.
+    match /reviews/{id} {
+      function source(d) {
+        let e = get(evaluationPath(d.evaluation_id)).data;
+        let r = get(rosterPath(d.case_id)).data;
+        return e.case_id == d.case_id && e.status == 'submitted'
+          && d.evaluation_id == evaluationId(d.case_id, e.rater_uid, e.revision)
+          && r.planned == 1 && r.raters.size() == 1 && r.raters[e.rater_uid] == e.revision;
+      }
+      function independentReview(d) {
+        return d.reviewer_uid == uid() && !exists(assignmentPath(d.case_id, uid()));
+      }
+      function body(d, c) {
+        return d.outcome in [null,'approved','changes_requested','revised']
+          && d.comments is string && d.comments.size() <= 2000
+          && scores(d.revised_decisions, d.justifications, c.required_slots);
+      }
+      function close(d, c) {
+        return d.status == 'final' && d.finalized_at == request.time && d.outcome != null
+          && (d.outcome != 'changes_requested' || d.comments.matches('(?s).*[^[:space:]].*'))
+          && (d.outcome != 'revised' || (d.revised_decisions.size() > 0
+            && d.justifications.keys().hasAll(d.revised_decisions.keys())))
+          && (d.outcome == 'revised' ? material(d.material, c) && d.material.state == 'verified' : d.material == null || material(d.material, c))
+          && audited('review_final', 'reviews/' + id);
+      }
+      function material(m, c) {
+        return m is map && m.keys().hasOnly(['state','video_sha256','csv_sha256'])
+          && m.state in ['verified','not_required']
+          && m.video_sha256 == c.video_sha256 && m.csv_sha256 == c.csv_sha256;
+      }
+      allow read: if active() && oversight();
+      allow create: if active() && role() == 'adjudicator'
+        && created(['review_id','case_id','campaign_id','video_id','evaluation_id','reviewer_uid','reviewer_code',
+          'catalog_version','scoring_version','outcome','comments','revised_decisions','justifications','material',
+          'application_version','status','seq','created_at','updated_at','audit_ref'])
+        && id == after().evaluation_id + '__rev' && after().review_id == id
+        && independentReview(after()) && source(after())
+        && get(casePath(after().case_id)).data.status == 'active'
+        && get(casePath(after().case_id)).data.campaign_id == after().campaign_id
+        && get(casePath(after().case_id)).data.video_id == after().video_id
+        && after().reviewer_code == get(userPath(uid())).data.code
+        && after().status == 'draft' && after().seq == 0 && after().outcome == null && after().material == null
+        && after().audit_ref == null && version(after()) && body(after(), get(casePath(after().case_id)).data);
+      allow update: if active() && role() == 'adjudicator' && independentReview(before()) && nextWrite(after())
+        && source(after()) && get(casePath(before().case_id)).data.status == 'active'
+        && body(after(), get(casePath(before().case_id)).data) && (
+          changes(['outcome','comments','revised_decisions','justifications','seq','updated_at'])
+          || (changes(['outcome','comments','revised_decisions','justifications','seq','updated_at','status','finalized_at','material','audit_ref'])
+            && close(after(), get(casePath(before().case_id)).data)));
+      allow delete: if false;
+    }
+
     match /{document=**} {
       allow read, write: if false;
       allow delete: if false;

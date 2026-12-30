@@ -123,3 +123,29 @@ test('el video es necesario con discrepancias o al cambiar un acuerdo', () => {
   expect(materialRequired(equal, { ...agreedDecisions(equal), [slots[0]]: '0' })).toBe(true)
   expect(materialRequired(compareDecisions(slots, [ones, { ...ones, [slots[0]]: '0' }]), {})).toBe(true)
 })
+
+describe('cola de revisión: individual, concordancia y sin definir', async () => {
+  const { reviewQueue, reviewMode, reviewStatus } = await import('../../src/domain/results/currency.ts')
+  const c = (n: number) => ({ ...makeCase(), case_id: `S__V${n}__v1`, video_id: `V${n}` })
+  const a = (n: number, uid: string, status: string, revision = 1) => ({ assignment_id: `S__V${n}__v1__${uid}`, case_id: `S__V${n}__v1`, rater_uid: uid, revision, status }) as never
+  const cases = [c(1), c(2), c(3), c(4), c(5), c(6)]
+  const assignments = [a(1, 'u1', 'submitted'), a(2, 'u1', 'submitted'), a(3, 'u1', 'submitted'), a(3, 'u2', 'submitted'), a(4, 'u1', 'submitted'), a(5, 'u1', 'reopened', 2), a(6, 'u1', 'submitted'), a(6, 'u2', 'in_progress')]
+  const planned = new Map<string, number | undefined>([['S__V1__v1', 1], ['S__V2__v1', 2], ['S__V3__v1', 2], ['S__V5__v1', 1], ['S__V6__v1', 2]])
+  const rows = new Map(reviewQueue(cases, assignments, planned).map((r) => [r.value.video_id, [r.mode, r.state, r.ids.length]]))
+  test('estados', () => {
+    expect(rows.get('V1')).toEqual(['individual', 'ready', 1])
+    expect(rows.get('V2')).toEqual(['concordance', 'waiting', 1])
+    expect(rows.get('V3')).toEqual(['concordance', 'ready', 2])
+    expect(rows.get('V4')).toEqual(['undefined', 'undefined', 1])
+    expect(rows.get('V5')).toEqual(['individual', 'waiting', 1])
+    expect(rows.get('V6')).toEqual(['concordance', 'waiting', 2])
+    expect(reviewMode(undefined, 2)).toBe('concordance')
+  })
+  test('una revisión individual deja de ser vigente si cambia el diseño o la evaluación', () => {
+    const review = { evaluation_id: 'S__V1__v1__u1__r1', status: 'final' } as never
+    expect(reviewStatus(review, c(1), assignments, 1)).toBeNull()
+    expect(reviewStatus(review, c(1), assignments, 2)).toBe('sources_changed')
+    expect(reviewStatus(review, c(1), [a(1, 'u1', 'reopened', 2)], 1)).toBe('sources_changed')
+    expect(reviewStatus(review, { ...c(1), status: 'superseded' }, assignments, 1)).toBe('case_superseded')
+  })
+})
