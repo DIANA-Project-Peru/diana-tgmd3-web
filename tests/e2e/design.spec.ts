@@ -55,7 +55,7 @@ test('gestión: estudios vacíos y con avance, usuarios con filtros y menú de p
   await page.getByLabel('Código').fill('DIS')
   await page.getByLabel('Nombre').fill('Rediseño')
   await page.getByRole('dialog').getByRole('button', { name: 'Crear estudio' }).click()
-  await page.getByRole('link', { name: 'DIS' }).click()
+  await page.getByRole('link', { name: 'DIS', exact: true }).click()
   await openFolder(page, FOLDER)
   await registerAll(page, 6)
   await expect(page.getByText('Se registraron 6')).toBeVisible()

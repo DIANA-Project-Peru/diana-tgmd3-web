@@ -94,7 +94,7 @@ test('supervisión: estudio, registro desde carpeta, elección de intentos y asi
 
 test('evaluador: reproductor, puntuación, recuperación, corte de red, envío y exportación', async ({ browser }) => {
   const page = await session(browser, 'rater1')
-  await expect(page.getByRole('row', { name: /SYN_0001/ })).toContainText('Carpeta sin abrir')
+  await expect(page.getByRole('row', { name: /SYN_0001/ })).toContainText('No comprobado')
   await openFolder(page, FOLDER)
   await page.getByRole('row', { name: /SYN_0001/ }).getByRole('link', { name: 'Evaluar' }).click()
   await expect(page.getByTestId('video')).toBeVisible()
@@ -393,7 +393,7 @@ test('un CSV modificado bloquea la evaluación sin mezclar respuestas', async ({
     { name: 'SYN_0001.csv', mimeType: 'text/csv', buffer: readFileSync(join(FOLDER, 'SYN_0001.csv')) },
     { name: 'SYN_0001.mp4', mimeType: 'video/mp4', buffer: Buffer.from('otro video') },
   ])
-  await page.getByRole('link', { name: 'Ver' }).click()
+  await page.getByRole('link', { name: 'Consultar' }).click()
   await page.getByRole('button', { name: 'Cerrar', exact: true }).click()
   await expect(page.getByTestId('video')).toHaveCount(0)
 })
@@ -402,7 +402,7 @@ test('diseño: sin desplazamiento horizontal y criterios visibles', async ({ bro
   const page = await session(browser, 'rater2')
   await openFolder(page, FOLDER)
   await page.getByRole('button', { name: /Enviadas/ }).click()
-  await page.getByRole('link', { name: 'Ver' }).click()
+  await page.getByRole('link', { name: 'Consultar' }).click()
   await page.getByRole('button', { name: 'Cerrar', exact: true }).click()
   await expect(page.getByTestId('video')).toBeVisible()
   await page.locator('.skills button').nth(6).click()

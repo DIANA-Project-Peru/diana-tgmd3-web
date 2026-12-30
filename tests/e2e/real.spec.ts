@@ -1,6 +1,10 @@
 // Compatibilidad con la colección real. Solo se ejecuta si DIANA_DATA_DIR
 // apunta a la carpeta local. No guarda imágenes ni datos: solo recuentos.
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
+import { initialSelection, pendingSkills } from '../../src/domain/cases/selection.ts'
+import { readSegmentation } from '../../src/domain/segmentation/index.ts'
 import { reset, seed } from '../../scripts/seed-emulator.mjs'
 import { login, openFolder, registerAll, saved, videoState, videoTime, watch } from './helpers.ts'
 
@@ -10,7 +14,7 @@ test.describe.configure({ mode: 'serial' })
 test.beforeAll(async () => { if (DIR) { await reset(); await seed() } })
 const log = (label: string, value: unknown) => console.log(`  [real] ${label}: ${String(value)}`)
 
-test('registro de los 58 casos', async ({ page }) => {
+test('registro de los 77 casos', async ({ page }) => {
   const net = watch(page)
   await login(page, 'admin1')
   await page.getByRole('button', { name: 'Crear estudio' }).click()
@@ -20,19 +24,19 @@ test('registro de los 58 casos', async ({ page }) => {
   await page.getByRole('link', { name: 'REAL' }).click()
   const start = Date.now()
   await openFolder(page, DIR)
-  await expect(page.getByText('58 pares listos')).toBeVisible()
-  log('importar carpeta y validar 58 CSV (ms)', Date.now() - start)
+  await expect(page.getByText('77 pares listos')).toBeVisible()
+  log('importar carpeta y validar 77 CSV (ms)', Date.now() - start)
   await expect(page.getByText('con incidencias')).toHaveCount(0)
-  await registerAll(page, 58)
-  await expect(page.getByText('Se registraron 58')).toBeVisible({ timeout: 60_000 })
-  await expect(page.getByRole('cell', { name: 'Automática (dos elegibles)' })).toHaveCount(35)
-  await expect(page.getByRole('cell', { name: /Por elegir en/ })).toHaveCount(23)
+  await registerAll(page, 77)
+  await expect(page.getByText('Se registraron 77')).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByRole('cell', { name: 'Automática (dos elegibles)' })).toHaveCount(49)
+  await expect(page.getByRole('cell', { name: /Por elegir en/ })).toHaveCount(28)
   const segments = await page.locator('tbody tr td:nth-child(3)').allTextContents()
-  expect(segments.reduce((a, b) => a + Number(b), 0)).toBe(1538)
+  expect(segments.reduce((a, b) => a + Number(b), 0)).toBe(2038)
   await page.getByRole('button', { name: 'Seleccionar todos' }).click()
   await page.getByRole('combobox', { name: 'Evaluador' }).selectOption('rater1')
-  await page.getByRole('button', { name: 'Asignar 58' }).click()
-  await expect(page.getByText('E01 recibió 58')).toBeVisible({ timeout: 60_000 })
+  await page.getByRole('button', { name: 'Asignar 77' }).click()
+  await expect(page.getByText('E01 recibió 77')).toBeVisible({ timeout: 60_000 })
   log('bytes enviados al registrar y asignar', net.requests.reduce((a, r) => a + r.bytes, 0))
   expect(net.errors).toEqual([])
 })
@@ -68,13 +72,13 @@ test('piloto: ocho participantes desde la carpeta completa, para dos evaluadores
   await expect(page.locator('.facts')).toContainText('0 de 16')
 })
 
-test('las 30 selecciones pendientes se pueden recorrer y ver, sin decidir nada', async ({ page }) => {
+test('las 36 selecciones pendientes se pueden recorrer y ver, sin decidir nada', async ({ page }) => {
   test.setTimeout(240_000)
   await login(page, 'admin1')
   await page.getByRole('link', { name: 'REAL' }).click()
   await openFolder(page, DIR)
   await page.getByRole('button', { name: 'Preparación' }).click()
-  await expect(page.getByTestId('selection-progress')).toContainText('0 de 30 selecciones')
+  await expect(page.getByTestId('selection-progress')).toContainText('0 de 36 selecciones')
   await page.getByRole('link', { name: 'Elegir intentos: empezar' }).click()
   const seen = new Set<string>()
   let repetitions = 0
@@ -96,20 +100,20 @@ test('las 30 selecciones pendientes se pueden recorrer y ver, sin decidir nada',
       skills += 1
     }
     await expect(page.getByRole('button', { name: /^Confirmar/ })).toBeDisabled()
-    if (seen.size === 23) break
+    if (seen.size === 28) break
     const before = await page.locator('.work-top strong').innerText()
     await page.getByRole('link', { name: 'Dejar para después' }).click()
     await expect(page.locator('.work-top strong')).not.toHaveText(before)
   }
   log('casos / selecciones / repeticiones vistas', `${seen.size} / ${skills} / ${repetitions}`)
-  expect([seen.size, skills, repetitions]).toEqual([23, 30, 90])
+  expect([seen.size, skills, repetitions]).toEqual([28, 36, 108])
 })
 
 test('evaluación completa de un video real AV1', async ({ page }) => {
   const net = watch(page)
   await login(page, 'rater1')
   await openFolder(page, DIR)
-  await expect(page.getByText('58 pares listos')).toBeVisible()
+  await expect(page.getByText('77 pares listos')).toBeVisible()
   const start = Date.now()
   await page.getByRole('row', { name: /REAL/ }).first().getByRole('link').click()
   await expect(page.getByTestId('video')).toBeVisible({ timeout: 60_000 })
@@ -158,7 +162,10 @@ test('recursos: seis videos seguidos no acumulan elementos ni memoria', async ({
   const cdp = await page.context().newCDPSession(page)
   const heap = async () => { await cdp.send('HeapProfiler.collectGarbage'); return ((await cdp.send('Runtime.getHeapUsage')) as { usedSize: number }).usedSize / 1e6 }
   const sizes: number[] = []
-  for (const position of [2, 7, 8, 10, 11, 13]) {
+  // Seis participantes con los dos intentos directos (los demás no muestran video hasta elegirlos).
+  const ids = DIR ? readdirSync(DIR).filter((n) => n.endsWith('.csv')).map((n) => n.slice(0, -4)).sort((a, b) => a.localeCompare(b, 'es', { numeric: true })) : []
+  const direct = ids.flatMap((id, i) => pendingSkills(initialSelection(readSegmentation(readFileSync(join(DIR, `${id}.csv`), 'utf8'), id).segmentation!.segments)).length === 0 ? [i] : [])
+  for (const position of direct.slice(2, 8)) {
     await page.getByRole('row', { name: /REAL/ }).nth(position).getByRole('link').click()
     await expect(page.getByTestId('video')).toBeVisible({ timeout: 60_000 })
     await expect.poll(async () => (await videoState(page)).ready).toBeGreaterThan(1)
@@ -171,7 +178,7 @@ test('recursos: seis videos seguidos no acumulan elementos ni memoria', async ({
   expect(sizes[5]).toBeLessThan(sizes[0] + 15)
 })
 
-test('los 58 videos se decodifican y cubren todos sus tiempos', async ({ page }) => {
+test('los 77 videos se decodifican y cubren todos sus tiempos', async ({ page }) => {
   test.setTimeout(240_000)
   await page.goto('/')
   await page.evaluate(() => { const i = document.createElement('input'); i.type = 'file'; i.id = 'todos'; i.setAttribute('webkitdirectory', ''); document.body.append(i) })
@@ -199,5 +206,5 @@ test('los 58 videos se decodifican y cubren todos sus tiempos', async ({ page })
     return { ok, bad }
   })
   log('videos decodificados', result.ok)
-  expect(result).toEqual({ ok: 58, bad: [] })
+  expect(result).toEqual({ ok: 77, bad: [] })
 })
