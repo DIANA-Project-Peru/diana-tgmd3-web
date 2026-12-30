@@ -55,19 +55,19 @@ test('guardas de entorno', () => {
 // Solo en el equipo que tiene los datos: DIANA_DATA_DIR=/ruta npm test
 const dir = process.env.DIANA_DATA_DIR
 describe.skipIf(!dir || !existsSync(dir))('colección real (local)', () => {
-  test('58 pares, 1.538 segmentos, 35 directos, 23 con extras en 30 habilidades, 1.508 finales', async () => {
+  test('77 pares, 2.038 segmentos, 49 directos, 28 con extras en 36 habilidades, 2.002 finales', async () => {
     const files = readdirSync(dir!).map((n) => (n.endsWith('.csv') ? csv(n, readFileSync(join(dir!, n), 'utf8')) : mp4(n)))
     const items = await buildInventory(files)
-    expect(items).toHaveLength(58)
+    expect(items).toHaveLength(77)
     expect(items.every((i) => i.ready)).toBe(true)
     const segments = items.map((i) => i.segmentation!.segments)
     const pending = segments.map((s) => pendingSkills(initialSelection(s)).length)
-    expect(segments.flat()).toHaveLength(1538)
-    expect(pending.filter((n) => n === 0)).toHaveLength(35)
-    expect(pending.filter((n) => n > 0)).toHaveLength(23)
-    expect(pending.reduce((a, b) => a + b, 0)).toBe(30)
+    expect(segments.flat()).toHaveLength(2038)
+    expect(pending.filter((n) => n === 0)).toHaveLength(49)
+    expect(pending.filter((n) => n > 0)).toHaveLength(28)
+    expect(pending.reduce((a, b) => a + b, 0)).toBe(36)
     // 26 intentos por participante una vez elegidas las parejas.
-    expect(segments.length * 26).toBe(1508)
+    expect(segments.length * 26).toBe(2002)
     for (const s of segments) if (pendingSkills(initialSelection(s)).length === 0) expect(requiredSlots(initialSelection(s))).toHaveLength(100)
     expect(new Set(items.flatMap((i) => i.issues.map((x) => x.code)))).toEqual(new Set(['attempts_extra']))
   })
