@@ -1,5 +1,7 @@
 # 05 · Seguridad y privacidad
 
+> Desde la versión 0.4, los videos pueden descargarse desde una carpeta privada de Google Drive directamente al equipo de cada persona: vea [docs/33](33_PERMISOS_Y_PRIVACIDAD_DISTRIBUCION.md). Siguen sin pasar por Firebase, Netlify ni GitHub.
+
 ## Qué sale del equipo
 
 | Dato | ¿Se envía? |

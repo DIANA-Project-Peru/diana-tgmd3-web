@@ -1,5 +1,7 @@
 # 08 · Manual de administración y revisión
 
+> **Desde la versión 0.4:** lotes y asistente de distribución ([28](28_ASIGNACION_AUTOMATICA.md)), sincronización desde Phantom ([30](30_SINCRONIZACION_PHANTOM.md)), configuración de Google Drive ([29](29_CONFIGURACION_GOOGLE_Y_NETLIFY.md)), página «Distribución» (accesos, enlaces personales, liberación) y revisión individual ([32](32_MANUAL_REVISOR.md)).
+
 ## Usuarios (administrador)
 
 - **Invitar usuario** crea la cuenta y envía un correo para elegir contraseña. No hay registro público.

@@ -31,7 +31,7 @@ const isBrand = (file) => {
 const problems = []
 for (const file of files) {
   // Únicas imágenes admitidas: capturas hechas con el video sintético de las pruebas.
-  const synthetic = /^docs\/capturas\/(?:0\.[23]\.0\/)?[\w-]+\.png$/.test(file)
+  const synthetic = /^docs\/capturas\/(?:0\.[23]\.0\/|0\.4\.0\/\d+x\d+\/)?[\w-]+\.png$/.test(file)
   if (!synthetic && !isBrand(file) && FORBIDDEN.has(extname(file).toLowerCase())) problems.push(`${file}: tipo de archivo no permitido`)
   if (/(^|\/)\.env(\.local|$)/.test(file)) problems.push(`${file}: configuración local`)
   if (statSync(file).size > 2_000_000) problems.push(`${file}: demasiado grande`)

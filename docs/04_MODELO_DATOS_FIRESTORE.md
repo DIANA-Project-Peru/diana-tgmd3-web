@@ -1,5 +1,7 @@
 # 04 · Modelo de datos Firestore
 
+> Las colecciones y los campos opcionales añadidos en la versión 0.4 (lotes, rondas, materiales, accesos, entregas, liberaciones y revisiones individuales) se describen en [docs/27](27_MODELO_DATOS_DISTRIBUCION.md).
+
 Los tipos exactos están en `src/domain/model.ts`. Colecciones de primer nivel, sin subcolecciones ni consultas de grupo.
 Ningún documento se borra: `allow delete: if false` en todas las colecciones.
 

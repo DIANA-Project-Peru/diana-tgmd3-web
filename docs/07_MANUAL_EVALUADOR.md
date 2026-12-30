@@ -2,6 +2,8 @@
 
 Necesita Chrome o Edge actualizados en una computadora, su cuenta y la carpeta con los videos y sus CSV.
 
+> **Desde la versión 0.4** puede descargar sus participantes directamente desde DIANA, vincular su cuenta de Google y liberar espacio cuando se le autorice: vea [docs/31](31_MANUAL_DESCARGAS_EVALUADOR.md). Abrir una carpeta que ya tiene los archivos sigue funcionando igual.
+
 ## Primera vez
 
 Recibirá un correo para elegir su contraseña. Después entre en la dirección de la aplicación con su correo.
